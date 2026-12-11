@@ -3,7 +3,7 @@
 This document defines the HTTP API contract expected by `carbon-frontend`.
 All endpoint paths are centralized in `src/api/apiRoutes.ts`, all DTO definitions live in `src/api/apiDtos.ts`, and all error normalization lives in `src/api/apiError.ts`.
 
-The app uses the live API by default, including in development when no `dataset` query parameter is set. Development fixtures are opt-in with `?dataset=mock`, `?dataset=large`, `?dataset=secondary`, or `?dataset=error`; production builds always use the live API and exclude those fixtures.
+The app uses the live API by default, including in development when no `dataset` query parameter is set. Development fixtures are opt-in with `?dataset=mock`, `?dataset=large`, `?dataset=secondary`, or `?dataset=error`; production builds always use the live API and exclude those fixtures. See [development test URLs](development-test-urls.md) for direct links.
 
 ---
 
