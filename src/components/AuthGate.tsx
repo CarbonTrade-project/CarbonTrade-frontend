@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { toHashPath } from '../controller/navigation';
 import { useAuth } from '../model/authContextDef';
+import { canAccessFactoryInternalData } from '../model/authTypes';
 import { LoadingMessage } from './QueryStateView';
 
 export interface AuthGateProps {
@@ -84,6 +85,43 @@ export function AuthGate({
               Create account
             </a>
           </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!canAccessFactoryInternalData(currentUser, factoryId)) {
+    const salesHref = toHashPath({ page: 'sale-records', factoryId });
+
+    return (
+      <section className="page-section" aria-labelledby="auth-gate-heading">
+        <div className="breadcrumb-row">
+          <a
+            href={salesHref}
+            className="back-link"
+            onClick={(event) => {
+              event.preventDefault();
+              onBackToSales();
+            }}
+          >
+            ← Back to sale records
+          </a>
+        </div>
+
+        <div
+          className="state-box auth-gate-box"
+          role="region"
+          aria-label="Access restricted"
+        >
+          <p className="meta-label">Restricted section — Factory {factoryId}</p>
+          <h1 id="auth-gate-heading" className="auth-gate-title">
+            Access restricted for {sectionLabel}
+          </h1>
+          <p className="state-description">
+            Only the Factory Owner or Employees assigned to Factory {factoryId}{' '}
+            can view its {sectionLabel}. You can still view public carbon sale
+            records for this factory.
+          </p>
         </div>
       </section>
     );

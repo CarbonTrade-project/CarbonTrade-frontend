@@ -1,6 +1,7 @@
 import { formatQuantity } from '../controller/formatters';
 import { factoryTabToRoute, toHashPath, type FactoryTab } from '../controller/navigation';
 import { useAuth } from '../model/authContextDef';
+import { canAccessFactoryInternalData } from '../model/authTypes';
 import type { FactorySummary } from '../model/types';
 
 export interface FactoryHeaderTabsProps {
@@ -23,6 +24,13 @@ export function FactoryHeaderTabs({
   onBackToFactories,
 }: FactoryHeaderTabsProps) {
   const { currentUser } = useAuth();
+  const canViewInternalTabs = canAccessFactoryInternalData(
+    currentUser,
+    factory.id,
+  );
+  const visibleTabs = canViewInternalTabs
+    ? TABS
+    : TABS.filter((tab) => tab.id === 'sales');
 
   return (
     <section className="factory-context" aria-label="Selected factory">
@@ -53,9 +61,8 @@ export function FactoryHeaderTabs({
       </div>
 
       <nav className="factory-tabs" aria-label="Factory sections">
-        {TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = tab.id === activeTab;
-          const isRestricted = tab.id !== 'sales' && !currentUser;
           const href = toHashPath(factoryTabToRoute(factory.id, tab.id));
           return (
             <a
@@ -69,9 +76,6 @@ export function FactoryHeaderTabs({
               }}
             >
               {tab.label}
-              {isRestricted && (
-                <span className="tab-restricted-note"> (Sign in)</span>
-              )}
             </a>
           );
         })}

@@ -27,6 +27,7 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
     password: 'demo123',
     role: 'owner',
     ownedFactoryIds: ['F-101'],
+    assignedFactoryIds: [],
   },
   {
     id: 'USR-OWNER-2',
@@ -35,6 +36,7 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
     password: 'demo123',
     role: 'owner',
     ownedFactoryIds: ['F-102'],
+    assignedFactoryIds: [],
   },
   {
     id: 'USR-EMP-1',
@@ -43,6 +45,7 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
     password: 'demo123',
     role: 'employee',
     ownedFactoryIds: [],
+    assignedFactoryIds: ['F-101'],
     jobTitle: 'Emissions Monitoring Technician',
     telephone: '02-2718-4520',
   },
@@ -53,18 +56,37 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
     password: 'demo123',
     role: 'employee',
     ownedFactoryIds: [],
+    assignedFactoryIds: [],
     jobTitle: 'Sensor Calibration Specialist',
     telephone: '04-2359-7290',
   },
 ];
 
-function toPublicUser(account: StoredAccount): AuthUser {
+function mergeFactoryIds(
+  baseIds: readonly string[],
+  dynamicIds: readonly string[],
+): readonly string[] {
+  const merged = new Set<string>(baseIds);
+  for (const id of dynamicIds) {
+    merged.add(id);
+  }
+  return [...merged];
+}
+
+function toPublicUser(
+  account: StoredAccount,
+  membershipStore: EmployeeMembershipStore,
+): AuthUser {
   return {
     id: account.id,
     username: account.username,
     displayName: account.displayName,
     role: account.role,
     ownedFactoryIds: [...account.ownedFactoryIds],
+    assignedFactoryIds: mergeFactoryIds(
+      account.assignedFactoryIds,
+      membershipStore.getFactoryIdsByEmployee(account.id),
+    ),
     jobTitle: account.jobTitle,
     telephone: account.telephone,
   };
@@ -112,7 +134,7 @@ export function createSampleAuthService(
         (account) => account.username.toLowerCase() === savedUsername.toLowerCase(),
       );
       if (matched) {
-        currentUser = toPublicUser(matched);
+        currentUser = toPublicUser(matched, membershipStore);
       }
     }
   }
@@ -126,7 +148,16 @@ export function createSampleAuthService(
 
   return {
     async getCurrentUser(): Promise<AuthUser | null> {
-      return currentUser ? { ...currentUser } : null;
+      if (!currentUser) {
+        return null;
+      }
+      return {
+        ...currentUser,
+        assignedFactoryIds: mergeFactoryIds(
+          currentUser.assignedFactoryIds,
+          membershipStore.getFactoryIdsByEmployee(currentUser.id),
+        ),
+      };
     },
 
     async login(input: LoginInput): Promise<AuthUser> {
@@ -145,7 +176,7 @@ export function createSampleAuthService(
         throw new Error('Invalid username or password.');
       }
 
-      const user = toPublicUser(matched);
+      const user = toPublicUser(matched, membershipStore);
       setSessionUser(user);
       return user;
     },
@@ -185,9 +216,10 @@ export function createSampleAuthService(
           password,
           role: 'owner',
           ownedFactoryIds: [ownedFactoryId],
+          assignedFactoryIds: [],
         };
         accounts.push(created);
-        const user = toPublicUser(created);
+        const user = toPublicUser(created, membershipStore);
         setSessionUser(user);
         return user;
       }
@@ -208,11 +240,12 @@ export function createSampleAuthService(
         password,
         role: 'employee',
         ownedFactoryIds: [],
+        assignedFactoryIds: [],
         jobTitle,
         telephone,
       };
       accounts.push(created);
-      const user = toPublicUser(created);
+      const user = toPublicUser(created, membershipStore);
       setSessionUser(user);
       return user;
     },
@@ -228,9 +261,10 @@ export function createSampleAuthService(
         .filter(
           (account) =>
             account.role === 'employee' &&
+            !account.assignedFactoryIds.includes(factoryId) &&
             !membershipStore.hasEmployee(factoryId, account.id),
         )
-        .map(toPublicUser);
+        .map((account) => toPublicUser(account, membershipStore));
     },
 
     async addEmployeeToFactory(
@@ -257,7 +291,10 @@ export function createSampleAuthService(
         throw new Error('Selected employee account does not exist.');
       }
 
-      if (membershipStore.hasEmployee(factoryId, targetAccount.id)) {
+      if (
+        targetAccount.assignedFactoryIds.includes(factoryId) ||
+        membershipStore.hasEmployee(factoryId, targetAccount.id)
+      ) {
         throw new Error(
           `${targetAccount.displayName} is already assigned to this factory.`,
         );

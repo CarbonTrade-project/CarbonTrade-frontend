@@ -29,9 +29,12 @@ describe('Account System & Access Control', () => {
     const { queryService, authService } = setupIsolatedServices();
     render(<App queryService={queryService} authService={authService} />);
 
-    // Guest sees factory list and sale records.
+    // Guest sees factory list and sale records, but restricted tabs are hidden.
     await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
     expect(await screen.findByTestId('sale-row-TR-1003')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sale records' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Sensors/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Employees/i })).not.toBeInTheDocument();
 
     // Guest can open exchange details.
     const exchangeLinks = screen.getAllByRole('link', {
@@ -124,13 +127,23 @@ describe('Account System & Access Control', () => {
     expect(await screen.findByTestId('auth-user-bar')).toHaveTextContent('Liu Po-Yu');
     expect(screen.getByTestId('auth-user-bar')).toHaveTextContent('Employee');
 
-    // Employee can view F-101 employees, but cannot see the owner Add Employee form.
+    // Unassigned employee cannot see Sensors or Employees tabs for F-101.
     await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
-    await user.click(await screen.findByRole('link', { name: 'Employees' }));
-    expect(await screen.findByText('Lin Mei-Hua')).toBeInTheDocument();
+    expect(await screen.findByTestId('sale-row-TR-1003')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Sensors/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Employees/i })).not.toBeInTheDocument();
+
+    // Direct URL access to F-101 employees is blocked with Access restricted.
+    await act(async () => {
+      window.location.hash = '#/factories/F-101/employees';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
     expect(
-      screen.queryByRole('region', { name: 'Add employee to factory' }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole('heading', {
+        name: /Access restricted for employee records/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Lin Mei-Hua')).not.toBeInTheDocument();
 
     // 2. Sign out and try duplicate username registration -> rejected.
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -178,12 +191,40 @@ describe('Account System & Access Control', () => {
     expect(screen.getByText('Grid Analyst')).toBeInTheDocument();
     expect(screen.getByText('02-2718-9900')).toBeInTheDocument();
 
-    // 5. Same owner (owns only F-101) switches to F-102 -> cannot add employees to F-102.
+    // 5. Same owner (owns only F-101) switches to F-102 -> restricted tabs are hidden and direct URL is blocked.
     await user.click(screen.getByRole('link', { name: /Back to factory list/i }));
     await user.click(await screen.findByRole('link', { name: 'Taichung Assembly Plant' }));
-    await user.click(await screen.findByRole('link', { name: 'Employees' }));
+    expect(await screen.findByTestId('sale-row-TR-2001')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Sensors/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Employees/i })).not.toBeInTheDocument();
 
-    expect(await screen.findByText('Wang Chih-Hao')).toBeInTheDocument();
+    await act(async () => {
+      window.location.hash = '#/factories/F-102/employees';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(
+      await screen.findByRole('heading', {
+        name: /Access restricted for employee records/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Wang Chih-Hao')).not.toBeInTheDocument();
+
+    // 6. Now that newemp was assigned to F-101, signing back in as newemp grants access to F-101 (but not F-102).
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    const navBar = screen.getByRole('navigation', {
+      name: 'Account navigation',
+    });
+    await user.click(within(navBar).getByRole('link', { name: 'Sign in' }));
+    await user.type(await screen.findByLabelText('Username'), 'newemp');
+    await user.type(screen.getByLabelText('Password'), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
+    await user.click(await screen.findByRole('link', { name: 'Employees' }));
+    const employeesTable = await screen.findByRole('table', {
+      name: 'Employees',
+    });
+    expect(within(employeesTable).getByText('Liu Po-Yu')).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Add employee to factory' }),
     ).not.toBeInTheDocument();

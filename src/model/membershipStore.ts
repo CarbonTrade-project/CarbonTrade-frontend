@@ -2,6 +2,7 @@ import type { EmployeeRecord } from './types';
 
 export interface EmployeeMembershipStore {
   getEmployeesByFactory(factoryId: string): readonly EmployeeRecord[];
+  getFactoryIdsByEmployee(employeeId: string): readonly string[];
   hasEmployee(factoryId: string, employeeId: string): boolean;
   addEmployee(record: EmployeeRecord): void;
   clear(): void;
@@ -13,6 +14,16 @@ export function createEmployeeMembershipStore(): EmployeeMembershipStore {
   return {
     getEmployeesByFactory(factoryId: string): readonly EmployeeRecord[] {
       return [...(byFactory.get(factoryId) ?? [])];
+    },
+
+    getFactoryIdsByEmployee(employeeId: string): readonly string[] {
+      const factoryIds: string[] = [];
+      for (const [factoryId, list] of byFactory.entries()) {
+        if (list.some((item) => item.id === employeeId)) {
+          factoryIds.push(factoryId);
+        }
+      }
+      return factoryIds;
     },
 
     hasEmployee(factoryId: string, employeeId: string): boolean {

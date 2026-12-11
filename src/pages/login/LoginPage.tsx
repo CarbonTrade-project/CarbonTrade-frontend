@@ -149,7 +149,13 @@ export function LoginPage({
                 <td className="numeric">emp1</td>
                 <td className="numeric">demo123</td>
                 <td>Employee</td>
-                <td>Available for owner assignment</td>
+                <td>Assigned to F-101 (North Harbor Plant)</td>
+              </tr>
+              <tr>
+                <td className="numeric">emp2</td>
+                <td className="numeric">demo123</td>
+                <td>Employee</td>
+                <td>Unassigned (available for owner assignment)</td>
               </tr>
             </tbody>
           </table>

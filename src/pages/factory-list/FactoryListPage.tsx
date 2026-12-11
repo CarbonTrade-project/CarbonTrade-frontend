@@ -3,6 +3,7 @@ import {
   LoadingMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
+import { useAuth } from '../../model/authContextDef';
 import { FactorySummaryCard } from './FactorySummaryCard';
 import { useFactoryListController } from './useFactoryListController';
 
@@ -12,6 +13,7 @@ export interface FactoryListPageProps {
 
 export function FactoryListPage({ onSelectFactory }: FactoryListPageProps) {
   const queryState = useFactoryListController();
+  const { currentUser } = useAuth();
 
   return (
     <section className="page-section" aria-labelledby="factories-heading">
@@ -21,8 +23,9 @@ export function FactoryListPage({ onSelectFactory }: FactoryListPageProps) {
           Factories
         </h1>
         <p className="page-lead">
-          Select a factory to inspect its carbon allowance balance, carbon sale
-          records, sensors, and employee contacts.
+          {currentUser
+            ? 'Select a factory to inspect its carbon allowance balance, carbon sale records, and authorized internal records.'
+            : 'Select a factory to inspect its carbon allowance balance and public carbon sale records.'}
         </p>
       </header>
 

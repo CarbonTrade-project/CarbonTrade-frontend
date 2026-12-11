@@ -20,7 +20,8 @@ function createSignedInAuthService() {
       username: 'owner1',
       displayName: 'Lin Mei-Hua (Owner)',
       role: 'owner',
-      ownedFactoryIds: ['F-101'],
+      ownedFactoryIds: ['F-101', 'F-102', 'F-103'],
+      assignedFactoryIds: [],
     },
   });
 }
