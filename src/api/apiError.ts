@@ -56,17 +56,17 @@ function statusToErrorCode(status: number): ApiErrorCode {
 function defaultMessageForStatus(status: number): string {
   switch (statusToErrorCode(status)) {
     case 'BAD_REQUEST':
-      return 'The API request was rejected due to invalid parameters.';
+      return 'API 請求資料有誤，請檢查輸入內容。';
     case 'UNAUTHORIZED':
-      return 'Authentication is required to access this resource.';
+      return '請先登入，才能存取此資料。';
     case 'FORBIDDEN':
-      return 'You do not have permission to access this resource.';
+      return '你沒有權限存取此資料。';
     case 'NOT_FOUND':
-      return 'The requested record does not exist.';
+      return '找不到指定的資料。';
     case 'SERVER_ERROR':
-      return `The server encountered an error (HTTP ${status}).`;
+      return `伺服器發生錯誤（HTTP ${status}）。`;
     default:
-      return `Unexpected API error (HTTP ${status}).`;
+      return `API 發生未預期錯誤（HTTP ${status}）。`;
   }
 }
 
@@ -108,7 +108,7 @@ export function normalizeApiError(error: unknown): ApiError {
     return new ApiError({
       code: 'TIMEOUT',
       status: null,
-      message: 'The API request timed out. Please try again.',
+      message: 'API 請求逾時，請稍後再試。',
       cause: error,
     });
   }
@@ -117,7 +117,7 @@ export function normalizeApiError(error: unknown): ApiError {
     return new ApiError({
       code: 'NETWORK_ERROR',
       status: null,
-      message: 'Unable to reach the API server. Check your network connection.',
+      message: '無法連線至 API 伺服器，請檢查網路連線。',
       cause: error,
     });
   }
@@ -127,14 +127,14 @@ export function normalizeApiError(error: unknown): ApiError {
       return new ApiError({
         code: 'TIMEOUT',
         status: null,
-        message: 'The API request timed out. Please try again.',
+        message: 'API 請求逾時，請稍後再試。',
         cause: error,
       });
     }
     return new ApiError({
       code: 'UNKNOWN_ERROR',
       status: null,
-      message: error.message || 'An unexpected API error occurred.',
+      message: error.message || 'API 發生未預期錯誤。',
       cause: error,
     });
   }
@@ -142,7 +142,7 @@ export function normalizeApiError(error: unknown): ApiError {
   return new ApiError({
     code: 'UNKNOWN_ERROR',
     status: null,
-    message: 'An unexpected API error occurred.',
+    message: 'API 發生未預期錯誤。',
     cause: error,
   });
 }

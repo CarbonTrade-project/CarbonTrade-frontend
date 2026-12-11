@@ -53,7 +53,7 @@ export function useSaleRecordsController(
       if (!factory) {
         return {
           status: 'not-found',
-          message: `Factory "${factoryId}" does not exist.`,
+          message: `找不到工廠「${factoryId}」。`,
         };
       }
 

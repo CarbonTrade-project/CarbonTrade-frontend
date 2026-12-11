@@ -44,14 +44,14 @@ export function useSensorDetailsController(
       if (!factory) {
         return {
           status: 'not-found',
-          message: `Factory "${factoryId}" does not exist.`,
+          message: `找不到工廠「${factoryId}」。`,
         };
       }
 
       if (!sensor) {
         return {
           status: 'not-found',
-          message: `Sensor "${sensorId}" does not exist at ${factory.name}.`,
+          message: `${factory.name} 找不到感測器「${sensorId}」。`,
         };
       }
 
@@ -66,7 +66,7 @@ export function useSensorDetailsController(
     async (input: UpdateSensorInput): Promise<void> => {
       if (!canManageSensors) {
         throw new Error(
-          'Only the Factory Owner of this factory can edit sensors.',
+          '只有此工廠的負責人可以編輯感測器。',
         );
       }
       await queryService.updateSensor(factoryId, sensorId, input);
@@ -78,7 +78,7 @@ export function useSensorDetailsController(
   const deleteSensor = useCallback(async (): Promise<void> => {
     if (!canManageSensors) {
       throw new Error(
-        'Only the Factory Owner of this factory can delete sensors.',
+        '只有此工廠的負責人可以刪除感測器。',
       );
     }
     await queryService.deleteSensor(factoryId, sensorId);

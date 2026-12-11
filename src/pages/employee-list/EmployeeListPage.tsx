@@ -24,14 +24,14 @@ export function EmployeeListPage({
   const {
     queryState,
     canManageEmployees,
+    searchAvailableEmployee,
     addEmployee,
-    createEmployee,
     updateEmployee,
     deleteEmployee,
   } = useEmployeeListController(factoryId);
 
   const backToFactoryList = {
-    label: 'Back to factory list',
+    label: '返回工廠列表',
     href: '#/',
     onClick: onBackToFactories,
   };
@@ -39,7 +39,7 @@ export function EmployeeListPage({
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading employees…" />
+        <LoadingMessage label="正在載入員工資料…" />
       </section>
     );
   }
@@ -69,15 +69,15 @@ export function EmployeeListPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="No employees recorded for this factory." />
+        <EmptyMessage title="此工廠尚無員工紀錄。" />
       </section>
     );
   }
 
-  const { factory, employees, availableEmployees } = queryState.data;
+  const { factory, employees } = queryState.data;
 
   return (
-    <section className="page-section" aria-label="Factory employees">
+    <section className="page-section" aria-label="工廠員工">
       <FactoryHeaderTabs
         factory={factory}
         activeTab="employees"
@@ -86,21 +86,20 @@ export function EmployeeListPage({
       />
 
       <div className="tab-panel">
-        <h2 className="section-heading">Employees</h2>
+        <h2 className="section-heading">員工</h2>
 
         {canManageEmployees && (
           <AddEmployeeForm
             factoryName={factory.name}
-            availableEmployees={availableEmployees}
+            onSearchEmployee={searchAvailableEmployee}
             onAddEmployee={addEmployee}
-            onCreateEmployee={createEmployee}
           />
         )}
 
         {employees.length === 0 ? (
           <EmptyMessage
-            title="No employees"
-            description={`${factory.name} has no employee contact records.`}
+            title="尚無員工資料"
+            description={`${factory.name} 尚無員工聯絡資料。`}
           />
         ) : (
           <EmployeeTable

@@ -22,19 +22,19 @@ export function AddSensorForm({ onCreateSensor }: AddSensorFormProps) {
     const trimmedRange = measurementRange.trim();
 
     if (!trimmedId) {
-      setErrorMessage('Sensor ID is required.');
+      setErrorMessage('請輸入感測器編號。');
       return;
     }
     if (!trimmedManufacturer) {
-      setErrorMessage('Manufacturer is required.');
+      setErrorMessage('請輸入廠牌。');
       return;
     }
     if (!trimmedModel) {
-      setErrorMessage('Model is required.');
+      setErrorMessage('請輸入型號。');
       return;
     }
     if (!trimmedRange) {
-      setErrorMessage('Measurement range is required.');
+      setErrorMessage('請輸入資料範圍。');
       return;
     }
 
@@ -55,7 +55,7 @@ export function AddSensorForm({ onCreateSensor }: AddSensorFormProps) {
       setNotes('');
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to create sensor.',
+        err instanceof Error ? err.message : '無法新增感測器。',
       );
     } finally {
       setSubmitting(false);
@@ -66,58 +66,58 @@ export function AddSensorForm({ onCreateSensor }: AddSensorFormProps) {
     <form
       className="inline-form-panel"
       onSubmit={handleSubmit}
-      aria-label="Add sensor"
+      aria-label="新增感測器"
     >
-      <h3 className="form-panel-title">Add sensor</h3>
+      <h3 className="form-panel-title">新增感測器</h3>
       <div className="form-grid">
         <div className="form-field">
           <label htmlFor="add-sensor-id" className="field-label">
-            Sensor ID
+            感測器編號
           </label>
           <input
             id="add-sensor-id"
             type="text"
             className="text-input numeric"
-            placeholder="e.g. S-109"
+            placeholder="例如：S-109"
             value={id}
             onChange={(e) => setId(e.target.value)}
           />
         </div>
         <div className="form-field">
           <label htmlFor="add-sensor-manufacturer" className="field-label">
-            Manufacturer
+            廠牌
           </label>
           <input
             id="add-sensor-manufacturer"
             type="text"
             className="text-input"
-            placeholder="e.g. Siemens"
+            placeholder="例如：Siemens"
             value={manufacturer}
             onChange={(e) => setManufacturer(e.target.value)}
           />
         </div>
         <div className="form-field">
           <label htmlFor="add-sensor-model" className="field-label">
-            Model
+            型號
           </label>
           <input
             id="add-sensor-model"
             type="text"
             className="text-input"
-            placeholder="e.g. QPA2062-CO2"
+            placeholder="例如：QPA2062-CO2"
             value={model}
             onChange={(e) => setModel(e.target.value)}
           />
         </div>
         <div className="form-field">
           <label htmlFor="add-sensor-range" className="field-label">
-            Measurement range
+            資料範圍
           </label>
           <input
             id="add-sensor-range"
             type="text"
             className="text-input"
-            placeholder="e.g. 0–2,000 ppm CO2"
+            placeholder="例如：0–2,000 ppm 二氧化碳"
             value={measurementRange}
             onChange={(e) => setMeasurementRange(e.target.value)}
           />
@@ -126,13 +126,13 @@ export function AddSensorForm({ onCreateSensor }: AddSensorFormProps) {
 
       <div className="form-field">
         <label htmlFor="add-sensor-notes" className="field-label">
-          Notes (optional)
+            備註（選填）
         </label>
         <input
           id="add-sensor-notes"
           type="text"
           className="text-input"
-          placeholder="Installation location or calibration notes"
+          placeholder="安裝位置或校正備註"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -150,7 +150,7 @@ export function AddSensorForm({ onCreateSensor }: AddSensorFormProps) {
           className="primary-button"
           disabled={submitting}
         >
-          {submitting ? 'Adding…' : 'Add sensor'}
+          {submitting ? '新增中…' : '新增感測器'}
         </button>
       </div>
     </form>

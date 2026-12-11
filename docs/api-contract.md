@@ -320,12 +320,12 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 {
   "items": [
     {
-      "anomaly_id": "ANM-101",
+      "anomaly_id": "E000000001",
       "factory_id": "F-101",
       "sensor_id": "S-101",
-      "type": "CO2 Exhaust Spike",
-      "description": "Exhaust concentration peaked at 612 ppm during furnace shift change.",
-      "resolution_status": "unresolved",
+      "type": "資料範圍",
+      "description": "Historical Electricity Load小於400",
+      "handling_status": 1,
       "log_ids": ["LOG-101-2"],
       "handler_employee_ids": []
     }
@@ -338,13 +338,13 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 - **Route Key**: `API_ROUTES.factories.sensorAnomalies(factoryId, sensorId)`
 - **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
 - **Request Body**: `{ "type", "description", "log_ids": ["LOG-101-2"], "handler_employee_ids"?: [] }`
-- **Response (`201 Created`)**: `AnomalyRecordDto` with initial `resolution_status: "unresolved"`.
+- **Response (`201 Created`)**: `AnomalyRecordDto` with initial `handling_status: 0`.
 
 #### Update Anomaly / Confirm Resolution
 - **Method & Path**: `PATCH /api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId`
 - **Route Key**: `API_ROUTES.factories.sensorAnomalyDetail(factoryId, sensorId, anomalyId)`
 - **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
-- **Request Body**: Partial `{ "type"?, "description"?, "resolution_status"?: "unresolved" | "in-progress" | "resolved", "log_ids"?, "handler_employee_ids"? }`
+- **Request Body**: Partial `{ "handling_status"?: 0 | 1, "log_ids"?, "handler_employee_ids"? }`. A value of `0` means unhandled; `1` means handled.
 - **Response (`200 OK`)**: Updated `AnomalyRecordDto`.
 
 ---

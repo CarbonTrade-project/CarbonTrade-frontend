@@ -22,7 +22,7 @@ export function ExchangeDetailsPage({
   const queryState = useExchangeDetailsController(factoryId, exchangeId);
   const backHref = toHashPath({ page: 'sale-records', factoryId });
   const defaultBackLink = {
-    label: 'Back to sale records',
+    label: '返回交易紀錄',
     href: backHref,
     onClick: onBackToSales,
   };
@@ -30,7 +30,7 @@ export function ExchangeDetailsPage({
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading exchange details…" />
+        <LoadingMessage label="正在載入交易所資訊…" />
       </section>
     );
   }
@@ -60,15 +60,15 @@ export function ExchangeDetailsPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="No exchange details available." />
+        <EmptyMessage title="目前沒有交易所資訊。" />
       </section>
     );
   }
 
   const { exchange, factory } = queryState.data;
   const backLabel = factory
-    ? `Back to ${factory.name} sale records`
-    : 'Back to sale records';
+    ? `返回${factory.name}的交易紀錄`
+    : '返回交易紀錄';
 
   return (
     <section className="page-section" aria-labelledby="exchange-heading">
@@ -86,7 +86,7 @@ export function ExchangeDetailsPage({
       </div>
 
       <header className="page-header">
-        <p className="meta-label">Exchange details</p>
+        <p className="meta-label">交易所資訊</p>
         <h1 id="exchange-heading" className="page-title">
           {exchange.name}
         </h1>

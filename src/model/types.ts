@@ -11,6 +11,12 @@ export interface FactorySummary {
   /** Remaining carbon allowance read directly from the factory record. */
   readonly carbonBalance: number;
   readonly latestSale: LatestSaleSummary | null;
+  readonly address?: string;
+}
+
+export interface CreateFactoryInput {
+  readonly name: string;
+  readonly address: string;
 }
 
 export interface SaleRecord {
@@ -45,6 +51,7 @@ export interface SensorLogEntry {
   readonly id: string;
   readonly sensorId: string;
   readonly timestamp: string;
+  readonly logType?: string;
   readonly text: string;
 }
 

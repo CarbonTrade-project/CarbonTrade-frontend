@@ -15,20 +15,19 @@ export function SensorIdFilter({
     <div className="filter-bar">
       <div className="filter-control">
         <label htmlFor="sensor-id-filter" className="meta-label">
-          Find sensor by ID
+          依感測器編號搜尋
         </label>
         <input
           id="sensor-id-filter"
           type="search"
           className="filter-input"
-          placeholder="e.g. S-101"
+          placeholder="例如：S-101"
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
       </div>
       <p className="filter-count numeric" aria-live="polite">
-        Showing {visibleCount} of {totalCount}{' '}
-        {totalCount === 1 ? 'sensor' : 'sensors'}
+        顯示 {visibleCount} / {totalCount} 筆
       </p>
     </div>
   );

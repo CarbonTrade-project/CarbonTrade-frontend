@@ -9,6 +9,8 @@ import type { FactoryTab } from '../../controller/navigation';
 import { ExchangeFilter } from './ExchangeFilter';
 import { SaleRecordsTable } from './SaleRecordsTable';
 import { useSaleRecordsController } from './useSaleRecordsController';
+import { useState } from 'react';
+import { Pagination } from '../../components/Pagination';
 
 export interface SaleRecordsPageProps {
   readonly factoryId: string;
@@ -23,6 +25,8 @@ export function SaleRecordsPage({
   onSelectTab,
   onOpenExchange,
 }: SaleRecordsPageProps) {
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const {
     queryState,
     selectedExchangeId,
@@ -32,7 +36,7 @@ export function SaleRecordsPage({
   } = useSaleRecordsController(factoryId);
 
   const backToFactoryList = {
-    label: 'Back to factory list',
+    label: '返回工廠列表',
     href: '#/',
     onClick: onBackToFactories,
   };
@@ -40,7 +44,7 @@ export function SaleRecordsPage({
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading sale records…" />
+        <LoadingMessage label="正在載入交易紀錄…" />
       </section>
     );
   }
@@ -70,7 +74,7 @@ export function SaleRecordsPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="No sale records for this factory." />
+        <EmptyMessage title="此工廠尚無交易紀錄。" />
       </section>
     );
   }
@@ -78,7 +82,7 @@ export function SaleRecordsPage({
   const { factory, sales } = queryState.data;
 
   return (
-    <section className="page-section" aria-label="Factory sale records">
+    <section className="page-section" aria-label="工廠交易紀錄">
       <FactoryHeaderTabs
         factory={factory}
         activeTab="sales"
@@ -87,12 +91,12 @@ export function SaleRecordsPage({
       />
 
       <div className="tab-panel">
-        <h2 className="section-heading">Sale records</h2>
+        <h2 className="section-heading">交易紀錄</h2>
 
         {sales.length === 0 ? (
           <EmptyMessage
-            title="No sale records"
-            description={`${factory.name} has no recorded carbon allowance sales.`}
+            title="尚無交易紀錄"
+            description={`${factory.name} 尚未有碳權交易紀錄。`}
           />
         ) : (
           <>
@@ -106,15 +110,18 @@ export function SaleRecordsPage({
 
             {filteredSales.length === 0 ? (
               <EmptyMessage
-                title="No matching sale records"
-                description="No sales match the selected exchange filter."
+                title="沒有符合條件的交易紀錄"
+                description="找不到符合所選交易所篩選條件的紀錄。"
               />
             ) : (
+              <>
               <SaleRecordsTable
                 factoryId={factory.id}
-                records={filteredSales}
+                records={filteredSales.slice((Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) * pageSize)}
                 onOpenExchange={onOpenExchange}
               />
+              <Pagination currentPage={Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize)))} pageSize={pageSize} totalItems={filteredSales.length} onPageChange={setPage} />
+              </>
             )}
           </>
         )}

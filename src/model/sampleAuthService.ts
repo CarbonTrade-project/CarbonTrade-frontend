@@ -23,7 +23,7 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
   {
     id: 'USR-OWNER-1',
     username: 'owner1',
-    displayName: 'Lin Mei-Hua (Owner)',
+    displayName: '林美華（廠區負責人）',
     password: 'demo123',
     role: 'owner',
     ownedFactoryIds: ['F-101'],
@@ -32,7 +32,7 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
   {
     id: 'USR-OWNER-2',
     username: 'owner2',
-    displayName: 'Wang Chih-Hao (Owner)',
+    displayName: '王志豪（廠區負責人）',
     password: 'demo123',
     role: 'owner',
     ownedFactoryIds: ['F-102'],
@@ -41,23 +41,23 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
   {
     id: 'USR-EMP-1',
     username: 'emp1',
-    displayName: 'Kao Ming-Che',
+    displayName: '高明哲',
     password: 'demo123',
     role: 'employee',
     ownedFactoryIds: [],
     assignedFactoryIds: ['F-101'],
-    jobTitle: 'Emissions Monitoring Technician',
+    jobTitle: '排放監測技術員',
     telephone: '02-2718-4520',
   },
   {
     id: 'USR-EMP-2',
     username: 'emp2',
-    displayName: 'Hsu Ya-Ting',
+    displayName: '許雅婷',
     password: 'demo123',
     role: 'employee',
     ownedFactoryIds: [],
     assignedFactoryIds: [],
-    jobTitle: 'Sensor Calibration Specialist',
+    jobTitle: '感測器校正專員',
     telephone: '04-2359-7290',
   },
 ];
@@ -172,7 +172,7 @@ export function createSampleAuthService(
       const password = input.password;
 
       if (username.length === 0 || password.length === 0) {
-        throw new Error('Username and password are required.');
+        throw new Error('請輸入帳號與密碼。');
       }
 
       const matched = accounts.find(
@@ -180,7 +180,7 @@ export function createSampleAuthService(
       );
 
       if (!matched || matched.password !== password) {
-        throw new Error('Invalid username or password.');
+        throw new Error('帳號或密碼錯誤。');
       }
 
       const user = toPublicUser(matched, membershipStore);
@@ -194,26 +194,26 @@ export function createSampleAuthService(
       const password = input.password;
 
       if (username.length < 3) {
-        throw new Error('Username must be at least 3 characters.');
+        throw new Error('帳號至少需要 3 個字元。');
       }
       if (displayName.length === 0) {
-        throw new Error('Display name is required.');
+        throw new Error('請輸入顯示名稱。');
       }
       if (password.length < 6) {
-        throw new Error('Password must be at least 6 characters.');
+        throw new Error('密碼至少需要 6 個字元。');
       }
 
       const duplicate = accounts.some(
         (account) => account.username.toLowerCase() === username.toLowerCase(),
       );
       if (duplicate) {
-        throw new Error(`Username "${username}" is already taken.`);
+        throw new Error(`帳號「${username}」已有人使用。`);
       }
 
       if (input.role === 'owner') {
         const ownedFactoryId = input.ownedFactoryId?.trim() ?? '';
         if (ownedFactoryId.length === 0) {
-          throw new Error('Please select a factory for the Factory Owner account.');
+          throw new Error('請為廠區負責人帳戶選擇所屬工廠。');
         }
 
         const created: StoredAccount = {
@@ -234,10 +234,10 @@ export function createSampleAuthService(
       const jobTitle = input.jobTitle?.trim() ?? '';
       const telephone = input.telephone?.trim() ?? '';
       if (jobTitle.length === 0) {
-        throw new Error('Job title is required for an Employee account.');
+        throw new Error('員工帳戶必須填寫職稱。');
       }
       if (telephone.length === 0) {
-        throw new Error('Telephone number is required for an Employee account.');
+        throw new Error('員工帳戶必須填寫電話。');
       }
 
       const created: StoredAccount = {
@@ -261,22 +261,39 @@ export function createSampleAuthService(
       setSessionUser(null);
     },
 
-    async listAvailableEmployeesForFactory(
-      factoryId: string,
-    ): Promise<readonly AuthUser[]> {
-      return accounts
-        .filter((account) => {
-          if (account.role !== 'employee') {
-            return false;
-          }
-          const assigned = mergeFactoryIds(
-            account.id,
-            account.assignedFactoryIds,
-            membershipStore,
-          );
-          return !assigned.includes(factoryId);
-        })
-        .map((account) => toPublicUser(account, membershipStore));
+    async searchAvailableEmployeeForFactory(
+      _factoryId: string,
+      query: string,
+    ): Promise<AuthUser | null> {
+      const normalizedQuery = query.trim().toLocaleLowerCase();
+      if (!normalizedQuery) {
+        return null;
+      }
+
+      const availableAccounts = accounts.filter((account) => {
+        if (account.role !== 'employee') {
+          return false;
+        }
+        return mergeFactoryIds(
+          account.id,
+          account.assignedFactoryIds,
+          membershipStore,
+        ).length === 0;
+      });
+
+      const match =
+        availableAccounts.find(
+          (account) =>
+            account.id.toLocaleLowerCase() === normalizedQuery ||
+            account.username.toLocaleLowerCase() === normalizedQuery,
+        ) ??
+        availableAccounts.find((account) =>
+          [account.id, account.username, account.displayName].some((value) =>
+            value.toLocaleLowerCase().includes(normalizedQuery),
+          ),
+        );
+
+      return match ? toPublicUser(match, membershipStore) : null;
     },
 
     async addEmployeeToFactory(
@@ -285,14 +302,14 @@ export function createSampleAuthService(
       isCompanyEmployee = true,
     ): Promise<EmployeeRecord> {
       if (!currentUser) {
-        throw new Error('You must sign in to manage factory employees.');
+        throw new Error('請先登入，才能管理工廠員工。');
       }
       if (
         currentUser.role !== 'owner' ||
         !currentUser.ownedFactoryIds.includes(factoryId)
       ) {
         throw new Error(
-          'Only the Factory Owner of this factory can add employees.',
+          '只有此工廠的負責人可以加入員工。',
         );
       }
 
@@ -301,7 +318,7 @@ export function createSampleAuthService(
           account.id === employeeUserId && account.role === 'employee',
       );
       if (!targetAccount) {
-        throw new Error('Selected employee account does not exist.');
+        throw new Error('找不到所選的員工帳戶。');
       }
 
       const assigned = mergeFactoryIds(
@@ -311,7 +328,7 @@ export function createSampleAuthService(
       );
       if (assigned.includes(factoryId)) {
         throw new Error(
-          `${targetAccount.displayName} is already assigned to this factory.`,
+          `${targetAccount.displayName} 已隸屬此工廠。`,
         );
       }
 

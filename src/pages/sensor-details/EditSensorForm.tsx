@@ -28,15 +28,15 @@ export function EditSensorForm({
     const trimmedRange = measurementRange.trim();
 
     if (!trimmedManufacturer) {
-      setErrorMessage('Manufacturer is required.');
+      setErrorMessage('請輸入廠牌。');
       return;
     }
     if (!trimmedModel) {
-      setErrorMessage('Model is required.');
+      setErrorMessage('請輸入型號。');
       return;
     }
     if (!trimmedRange) {
-      setErrorMessage('Measurement range is required.');
+      setErrorMessage('請輸入資料範圍。');
       return;
     }
 
@@ -51,7 +51,7 @@ export function EditSensorForm({
       });
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to save sensor changes.',
+        err instanceof Error ? err.message : '無法儲存感測器變更。',
       );
     } finally {
       setSubmitting(false);
@@ -62,13 +62,13 @@ export function EditSensorForm({
     <form
       className="inline-form-panel"
       onSubmit={handleSubmit}
-      aria-label={`Edit sensor ${sensor.id}`}
+      aria-label={`編輯感測器 ${sensor.id}`}
     >
-      <h2 className="form-panel-title">Edit sensor {sensor.id}</h2>
+      <h2 className="form-panel-title">編輯感測器 {sensor.id}</h2>
       <div className="form-grid">
         <div className="form-field">
           <label htmlFor="edit-sensor-manufacturer" className="field-label">
-            Manufacturer
+            廠牌
           </label>
           <input
             id="edit-sensor-manufacturer"
@@ -80,7 +80,7 @@ export function EditSensorForm({
         </div>
         <div className="form-field">
           <label htmlFor="edit-sensor-model" className="field-label">
-            Model
+            型號
           </label>
           <input
             id="edit-sensor-model"
@@ -92,7 +92,7 @@ export function EditSensorForm({
         </div>
         <div className="form-field">
           <label htmlFor="edit-sensor-range" className="field-label">
-            Measurement range
+            資料範圍
           </label>
           <input
             id="edit-sensor-range"
@@ -106,7 +106,7 @@ export function EditSensorForm({
 
       <div className="form-field">
         <label htmlFor="edit-sensor-notes" className="field-label">
-          Notes
+          備註
         </label>
         <input
           id="edit-sensor-notes"
@@ -129,7 +129,7 @@ export function EditSensorForm({
           className="primary-button"
           disabled={submitting}
         >
-          {submitting ? 'Saving…' : 'Save changes'}
+          {submitting ? '儲存中…' : '儲存變更'}
         </button>
         <button
           type="button"
@@ -137,7 +137,7 @@ export function EditSensorForm({
           disabled={submitting}
           onClick={onCancel}
         >
-          Cancel
+          取消
         </button>
       </div>
     </form>

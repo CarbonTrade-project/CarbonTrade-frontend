@@ -1,237 +1,139 @@
 import { useState, type FormEvent } from 'react';
 import type { AuthUser } from '../../model/authTypes';
-import type { CreateEmployeeInput } from '../../model/types';
 
 export interface AddEmployeeFormProps {
   readonly factoryName: string;
-  readonly availableEmployees: readonly AuthUser[];
-  readonly onAddEmployee: (
-    employeeUserId: string,
-    isCompanyEmployee?: boolean,
-  ) => Promise<void>;
-  readonly onCreateEmployee: (input: CreateEmployeeInput) => Promise<void>;
+  readonly onSearchEmployee: (query: string) => Promise<AuthUser | null>;
+  readonly onAddEmployee: (employeeUserId: string) => Promise<void>;
 }
 
 export function AddEmployeeForm({
   factoryName,
-  availableEmployees,
+  onSearchEmployee,
   onAddEmployee,
-  onCreateEmployee,
 }: AddEmployeeFormProps) {
-  const [selectedId, setSelectedId] = useState('');
-  const [accountIsCompany, setAccountIsCompany] = useState(true);
+  const [query, setQuery] = useState('');
+  const [employeeMatch, setEmployeeMatch] = useState<AuthUser | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [directName, setDirectName] = useState('');
-  const [directJobTitle, setDirectJobTitle] = useState('');
-  const [directTelephone, setDirectTelephone] = useState('');
-  const [directIsCompany, setDirectIsCompany] = useState(true);
-  const [creatingDirect, setCreatingDirect] = useState(false);
+  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const searchText = query.trim();
+    setEmployeeMatch(null);
+    setStatusMessage(null);
+    setErrorMessage(null);
 
-  const effectiveSelectedId =
-    selectedId !== '' &&
-    availableEmployees.some((employee) => employee.id === selectedId)
-      ? selectedId
-      : availableEmployees.length > 0
-        ? availableEmployees[0].id
-        : '';
-
-  const handleSubmit = async () => {
-    if (!effectiveSelectedId) {
+    if (searchText.length < 2) {
+      setErrorMessage('請輸入至少 2 個字元再搜尋。');
       return;
     }
+
+    setIsSearching(true);
+    try {
+      const match = await onSearchEmployee(searchText);
+      setEmployeeMatch(match);
+      if (!match) {
+        setErrorMessage('找不到尚未隸屬工廠的員工。');
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : '搜尋員工時發生錯誤。',
+      );
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
+  async function handleAdd() {
+    if (!employeeMatch) {
+      return;
+    }
+
     setErrorMessage(null);
     setStatusMessage(null);
     setIsSubmitting(true);
     try {
-      const target = availableEmployees.find(
-        (employee) => employee.id === effectiveSelectedId,
-      );
-      await onAddEmployee(effectiveSelectedId, accountIsCompany);
-      setSelectedId('');
-      setAccountIsCompany(true);
-      setStatusMessage(
-        target
-          ? `Added ${target.displayName} to ${factoryName}.`
-          : `Employee added to ${factoryName}.`,
-      );
-    } catch (err: unknown) {
+      await onAddEmployee(employeeMatch.id);
+      setStatusMessage(`已將 ${employeeMatch.displayName} 加入${factoryName}。`);
+      setQuery('');
+      setEmployeeMatch(null);
+    } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to add employee.',
+        err instanceof Error ? err.message : '無法將員工加入工廠。',
       );
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  async function handleCreateDirect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmedName = directName.trim();
-    const trimmedTitle = directJobTitle.trim();
-    const trimmedTel = directTelephone.trim();
-    if (!trimmedName || !trimmedTitle || !trimmedTel) {
-      setErrorMessage('Name, job title, and telephone are required.');
-      return;
-    }
-
-    setErrorMessage(null);
-    setStatusMessage(null);
-    setCreatingDirect(true);
-    try {
-      await onCreateEmployee({
-        name: trimmedName,
-        jobTitle: trimmedTitle,
-        telephone: trimmedTel,
-        isCompanyEmployee: directIsCompany,
-      });
-      setDirectName('');
-      setDirectJobTitle('');
-      setDirectTelephone('');
-      setDirectIsCompany(true);
-      setStatusMessage(`Created employee record for ${trimmedName}.`);
-    } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to create employee.',
-      );
-    } finally {
-      setCreatingDirect(false);
-    }
   }
 
   return (
-    <section
-      className="owner-manage-panel"
-      aria-label="Add employee to factory"
-    >
-      <p className="meta-label">Factory Owner action</p>
-      <h3 className="owner-panel-heading">Add employee to {factoryName}</h3>
-
-      {availableEmployees.length === 0 ? (
-        <p className="state-description">
-          All registered employee accounts are already assigned to this factory.
-        </p>
-      ) : (
-        <form
-          className="owner-inline-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSubmit();
-          }}
-        >
-          <div className="filter-control">
-            <label htmlFor="add-employee-select" className="meta-label">
-              Registered employee
-            </label>
-            <select
-              id="add-employee-select"
-              className="filter-select"
-              value={effectiveSelectedId}
-              onChange={(event) => setSelectedId(event.target.value)}
-            >
-              {availableEmployees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.displayName} ({employee.username}) —{' '}
-                  {employee.jobTitle ?? 'Employee'}
-                </option>
-              ))}
-            </select>
-          </div>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={accountIsCompany}
-              onChange={(event) => setAccountIsCompany(event.target.checked)}
-            />
-            <span>Company employee</span>
-          </label>
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={isSubmitting || effectiveSelectedId === ''}
-          >
-            {isSubmitting ? 'Adding…' : 'Add employee'}
-          </button>
-        </form>
-      )}
+    <section className="owner-manage-panel" aria-label="搜尋並加入既有員工">
+      <p className="meta-label">廠區負責人操作</p>
+      <h3 className="owner-panel-heading">將員工加入{factoryName}</h3>
 
       <form
-        className="direct-employee-form"
-        onSubmit={handleCreateDirect}
-        aria-label="Create direct employee record"
+        className="owner-inline-form"
+        onSubmit={(event) => void handleSearch(event)}
       >
-        <p className="meta-label">Or create a direct personnel record</p>
-        <div className="form-grid">
-          <div className="form-field">
-            <label htmlFor="direct-emp-name" className="field-label">
-              Name
-            </label>
-            <input
-              id="direct-emp-name"
-              type="text"
-              className="text-input"
-              placeholder="Full name"
-              value={directName}
-              onChange={(e) => setDirectName(e.target.value)}
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="direct-emp-title" className="field-label">
-              Job title
-            </label>
-            <input
-              id="direct-emp-title"
-              type="text"
-              className="text-input"
-              placeholder="Role or title"
-              value={directJobTitle}
-              onChange={(e) => setDirectJobTitle(e.target.value)}
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="direct-emp-tel" className="field-label">
-              Telephone
-            </label>
-            <input
-              id="direct-emp-tel"
-              type="text"
-              className="text-input numeric"
-              placeholder="02-0000-0000"
-              value={directTelephone}
-              onChange={(e) => setDirectTelephone(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="form-actions">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={directIsCompany}
-              onChange={(e) => setDirectIsCompany(e.target.checked)}
-            />
-            <span>Company employee</span>
+        <div className="filter-control">
+          <label htmlFor="employee-search" className="meta-label">
+            依員工編號、姓名或帳號搜尋
           </label>
-          <button
-            type="submit"
-            className="secondary-button"
-            disabled={creatingDirect}
-          >
-            {creatingDirect ? 'Creating…' : 'Create employee'}
-          </button>
+          <input
+            id="employee-search"
+            type="search"
+            className="filter-input"
+            placeholder="輸入員工資訊"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setEmployeeMatch(null);
+              setErrorMessage(null);
+            }}
+          />
         </div>
+        <button
+          type="submit"
+          className="secondary-button"
+          disabled={isSearching || query.trim().length < 2}
+        >
+          {isSearching ? '搜尋中…' : '搜尋員工'}
+        </button>
       </form>
 
-      {statusMessage && (
+      {employeeMatch ? (
+        <div className="employee-search-result" role="status">
+          <div>
+            <strong>{employeeMatch.displayName}</strong>
+            <p className="state-description">
+              員工編號：{employeeMatch.id} · 帳號：{employeeMatch.username}
+              {employeeMatch.jobTitle ? ` · ${employeeMatch.jobTitle}` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={isSubmitting}
+            onClick={() => void handleAdd()}
+          >
+            {isSubmitting ? '加入中…' : '加入工廠'}
+          </button>
+        </div>
+      ) : null}
+
+      {statusMessage ? (
         <p className="inline-status" role="status">
           {statusMessage}
         </p>
-      )}
-      {errorMessage && (
+      ) : null}
+      {errorMessage ? (
         <p className="inline-error" role="alert">
           {errorMessage}
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

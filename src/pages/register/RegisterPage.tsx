@@ -24,6 +24,10 @@ export function RegisterPage({
     jobTitle,
     telephone,
     factories,
+    factoryQuery,
+    newFactoryName,
+    newFactoryAddress,
+    isCreatingFactory,
     error,
     isSubmitting,
     setUsername,
@@ -33,8 +37,15 @@ export function RegisterPage({
     setOwnedFactoryId,
     setJobTitle,
     setTelephone,
+    setFactoryQuery,
+    setNewFactoryName,
+    setNewFactoryAddress,
+    createFactory,
     submit,
   } = useRegisterController(onRegisterSuccess);
+  const factoryMatches = factories.filter((factory) =>
+    `${factory.id} ${factory.name}`.toLocaleLowerCase().includes(factoryQuery.trim().toLocaleLowerCase()),
+  );
 
   const loginHref = toHashPath(
     returnTo ? { page: 'login', returnTo } : { page: 'login' },
@@ -54,18 +65,17 @@ export function RegisterPage({
             onBackToFactories();
           }}
         >
-          ← Back to factory list
+          ← 返回工廠列表
         </a>
       </div>
 
       <header className="page-header">
-        <p className="meta-label">Account registration</p>
+        <p className="meta-label">帳戶註冊</p>
         <h1 id="register-heading" className="page-title">
-          Create account
+          建立帳戶
         </h1>
         <p className="page-lead">
-          Register as a Factory Owner to manage employees at your factory, or as
-          an Employee so a Factory Owner can add you to their factory roster.
+          註冊為廠區負責人以管理工廠員工，或註冊為員工，等待負責人將你加入工廠名單。
         </p>
       </header>
 
@@ -79,13 +89,13 @@ export function RegisterPage({
       >
         {error && (
           <div className="state-box state-error" role="alert">
-            <p className="state-title">Registration failed</p>
+            <p className="state-title">註冊失敗</p>
             <p className="state-description">{error}</p>
           </div>
         )}
 
         <fieldset className="form-fieldset">
-          <legend className="meta-label">Account role</legend>
+          <legend className="meta-label">帳戶身分</legend>
           <div className="role-options">
             <label className="role-option">
               <input
@@ -96,8 +106,7 @@ export function RegisterPage({
                 onChange={() => setRole('owner' satisfies UserRole)}
               />
               <span>
-                <strong>Factory Owner</strong> — Can add registered employees to
-                their own factory.
+                <strong>廠區負責人</strong> — 可將已註冊員工加入所屬工廠。
               </span>
             </label>
             <label className="role-option">
@@ -109,8 +118,7 @@ export function RegisterPage({
                 onChange={() => setRole('employee' satisfies UserRole)}
               />
               <span>
-                <strong>Employee</strong> — Can view sensor and employee records
-                and be assigned to a factory by its owner.
+                <strong>員工</strong> — 可查看感測器與員工資料，並由工廠負責人加入工廠。
               </span>
             </label>
           </div>
@@ -118,7 +126,7 @@ export function RegisterPage({
 
         <div className="form-field">
           <label htmlFor="register-username" className="meta-label">
-            Username
+            帳號
           </label>
           <input
             id="register-username"
@@ -133,7 +141,7 @@ export function RegisterPage({
 
         <div className="form-field">
           <label htmlFor="register-display-name" className="meta-label">
-            Display name
+            顯示名稱
           </label>
           <input
             id="register-display-name"
@@ -148,7 +156,7 @@ export function RegisterPage({
 
         <div className="form-field">
           <label htmlFor="register-password" className="meta-label">
-            Password
+            密碼
           </label>
           <input
             id="register-password"
@@ -164,32 +172,38 @@ export function RegisterPage({
         {role === 'owner' ? (
           <div className="form-field">
             <label htmlFor="register-factory" className="meta-label">
-              Owned factory
+              所屬工廠
             </label>
-            <select
-              id="register-factory"
-              className="filter-select"
-              value={ownedFactoryId}
-              onChange={(event) => setOwnedFactoryId(event.target.value)}
-            >
-              {factories.map((factory) => (
-                <option key={factory.id} value={factory.id}>
-                  {factory.name} ({factory.id})
-                </option>
-              ))}
-            </select>
+            <input id="register-factory" type="search" className="form-input" placeholder="搜尋工廠名稱或編號" value={factoryQuery} onChange={(event) => setFactoryQuery(event.target.value)} />
+            {factoryQuery.trim() ? (
+              <div className="factory-search-results" role="listbox" aria-label="工廠搜尋結果">
+                {factoryMatches.map((factory) => (
+                  <button key={factory.id} type="button" className={ownedFactoryId === factory.id ? 'factory-search-option is-selected' : 'factory-search-option'} onClick={() => setOwnedFactoryId(factory.id)}>
+                    {factory.name}（{factory.id}）
+                  </button>
+                ))}
+                {factoryMatches.length === 0 ? <p className="state-description">找不到符合的工廠，可以直接新增。</p> : null}
+              </div>
+            ) : null}
+            {ownedFactoryId ? <p className="state-description">已選擇：{factories.find((factory) => factory.id === ownedFactoryId)?.name ?? ownedFactoryId}</p> : null}
+            <div className="register-new-factory">
+              <p className="meta-label">找不到工廠？直接新增</p>
+              <input className="form-input" aria-label="新工廠名稱" placeholder="工廠名稱" value={newFactoryName} onChange={(event) => setNewFactoryName(event.target.value)} />
+              <input className="form-input" aria-label="新工廠地址" placeholder="工廠地址" value={newFactoryAddress} onChange={(event) => setNewFactoryAddress(event.target.value)} />
+              <button type="button" className="secondary-button" disabled={isCreatingFactory || !newFactoryName.trim() || !newFactoryAddress.trim()} onClick={() => void createFactory()}>{isCreatingFactory ? '新增中…' : '新增並選擇工廠'}</button>
+            </div>
           </div>
         ) : (
           <>
             <div className="form-field">
               <label htmlFor="register-job-title" className="meta-label">
-                Job title
+                職稱
               </label>
               <input
                 id="register-job-title"
                 type="text"
                 className="form-input"
-                placeholder="e.g. Environmental Engineer"
+                placeholder="例如：環境工程師"
                 value={jobTitle}
                 onChange={(event) => setJobTitle(event.target.value)}
                 required
@@ -198,13 +212,13 @@ export function RegisterPage({
 
             <div className="form-field">
               <label htmlFor="register-telephone" className="meta-label">
-                Telephone
+                電話
               </label>
               <input
                 id="register-telephone"
                 type="tel"
                 className="form-input"
-                placeholder="e.g. 02-2718-4500"
+                placeholder="例如：02-2718-4500"
                 value={telephone}
                 onChange={(event) => setTelephone(event.target.value)}
                 required
@@ -219,7 +233,7 @@ export function RegisterPage({
             className="primary-button"
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Creating account…' : 'Create account'}
+            {isSubmitting ? '建立中…' : '建立帳戶'}
           </button>
           <a
             href={loginHref}
@@ -229,7 +243,7 @@ export function RegisterPage({
               onGoToLogin(returnTo);
             }}
           >
-            Already have an account? Sign in
+            已有帳戶？前往登入
           </a>
         </div>
       </form>

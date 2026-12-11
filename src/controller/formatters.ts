@@ -1,10 +1,10 @@
 import type { PaymentStatus } from '../model/types';
 
-const numberFormatter = new Intl.NumberFormat('en-US', {
+const numberFormatter = new Intl.NumberFormat('zh-TW', {
   maximumFractionDigits: 2,
 });
 
-const priceFormatter = new Intl.NumberFormat('en-US', {
+const priceFormatter = new Intl.NumberFormat('zh-TW', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -18,7 +18,7 @@ export function formatNumber(value: number): string {
  * without performing unit conversion.
  */
 export function formatQuantity(value: number): string {
-  return `${formatNumber(value)} unit`;
+  return `${formatNumber(value)} 單位`;
 }
 
 export function formatUnitPrice(price: number, currency: string): string {
@@ -38,5 +38,5 @@ export function formatSaleDate(transactionTime: string): string {
 }
 
 export function formatPaymentStatus(status: PaymentStatus): string {
-  return status === 'received' ? 'Received' : 'Pending';
+  return status === 'received' ? '已收款' : '待收款';
 }

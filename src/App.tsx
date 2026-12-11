@@ -37,7 +37,7 @@ function resolveDefaultQueryService(): FactoryQueryService {
     return createConfiguredFactoryQueryService({
       mode: 'mock',
       mockDataset: SECONDARY_SAMPLE_DATASET,
-      sourceLabel: 'Sample data — Dataset B (Mock API)',
+      sourceLabel: '範例資料 — 資料集 B（模擬 API）',
     });
   }
 
@@ -55,6 +55,7 @@ function AppContent() {
   return (
     <AppShell
       onGoHome={nav.goToFactoryList}
+      onGoToMyFactory={nav.selectFactory}
       onGoToLogin={() => nav.goToLogin()}
       onGoToRegister={() => nav.goToRegister()}
     >
@@ -102,7 +103,7 @@ function AppContent() {
       {route.page === 'sensor-list' && (
         <AuthGate
           factoryId={route.factoryId}
-          sectionLabel="sensor records"
+          sectionLabel="感測器紀錄"
           returnTo={toHashPath(route)}
           onGoToLogin={nav.goToLogin}
           onGoToRegister={nav.goToRegister}
@@ -122,7 +123,7 @@ function AppContent() {
       {route.page === 'sensor-details' && (
         <AuthGate
           factoryId={route.factoryId}
-          sectionLabel="sensor details"
+          sectionLabel="感測器資訊"
           returnTo={toHashPath(route)}
           onGoToLogin={nav.goToLogin}
           onGoToRegister={nav.goToRegister}
@@ -143,7 +144,7 @@ function AppContent() {
       {route.page === 'sensor-log' && (
         <AuthGate
           factoryId={route.factoryId}
-          sectionLabel="sensor logs"
+          sectionLabel="感測器日誌"
           returnTo={toHashPath(route)}
           onGoToLogin={nav.goToLogin}
           onGoToRegister={nav.goToRegister}
@@ -166,7 +167,7 @@ function AppContent() {
       {route.page === 'employee-list' && (
         <AuthGate
           factoryId={route.factoryId}
-          sectionLabel="employee records"
+          sectionLabel="員工紀錄"
           returnTo={toHashPath(route)}
           onGoToLogin={nav.goToLogin}
           onGoToRegister={nav.goToRegister}
@@ -183,9 +184,9 @@ function AppContent() {
       {route.page === 'not-found' && (
         <section className="page-section">
           <NotFoundMessage
-            message={`The requested page "${route.path}" does not exist.`}
+              message={`找不到頁面「${route.path}」。`}
             backLink={{
-              label: 'Back to factory list',
+              label: '返回工廠列表',
               href: '#/',
               onClick: nav.goToFactoryList,
             }}

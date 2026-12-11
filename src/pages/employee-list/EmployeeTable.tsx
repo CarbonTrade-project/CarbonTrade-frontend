@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { EmployeeRecord, UpdateEmployeeInput } from '../../model/types';
+import { Pagination } from '../../components/Pagination';
 
 export interface EmployeeTableProps {
   readonly employees: readonly EmployeeRecord[];
@@ -17,6 +18,9 @@ export function EmployeeTable({
   onUpdateEmployee,
   onDeleteEmployee,
 }: EmployeeTableProps) {
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(employees.length / pageSize)));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editJobTitle, setEditJobTitle] = useState('');
@@ -47,15 +51,15 @@ export function EmployeeTable({
     const trimmedTitle = editJobTitle.trim();
     const trimmedTel = editTelephone.trim();
     if (!trimmedName) {
-      setErrorMessage('Employee name is required.');
+      setErrorMessage('請輸入員工姓名。');
       return;
     }
     if (!trimmedTitle) {
-      setErrorMessage('Job title is required.');
+      setErrorMessage('請輸入職稱。');
       return;
     }
     if (!trimmedTel) {
-      setErrorMessage('Telephone number is required.');
+      setErrorMessage('請輸入電話。');
       return;
     }
 
@@ -71,7 +75,7 @@ export function EmployeeTable({
       setEditingId(null);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to update employee.',
+        err instanceof Error ? err.message : '無法更新員工資料。',
       );
     } finally {
       setBusyId(null);
@@ -91,7 +95,7 @@ export function EmployeeTable({
       }
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to remove employee.',
+        err instanceof Error ? err.message : '無法移除員工。',
       );
     } finally {
       setBusyId(null);
@@ -105,23 +109,23 @@ export function EmployeeTable({
           {errorMessage}
         </p>
       ) : null}
-      <table className="data-table" aria-label="Employees">
+      <table className="data-table" aria-label="員工列表">
         <thead>
           <tr>
-            <th scope="col">Employee ID</th>
-            <th scope="col">Name</th>
-            <th scope="col">Job title</th>
-            <th scope="col">Telephone</th>
-            <th scope="col">Company affiliation</th>
+            <th scope="col">員工編號</th>
+            <th scope="col">姓名</th>
+            <th scope="col">職稱</th>
+            <th scope="col">電話</th>
+            <th scope="col">公司所屬</th>
             {canManage ? (
               <th scope="col" className="col-actions">
-                Actions
+                操作
               </th>
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {employees.map((employee) => {
+          {employees.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((employee) => {
             const isEditing = canManage && editingId === employee.id;
             const isBusy = busyId === employee.id;
             return (
@@ -136,7 +140,7 @@ export function EmployeeTable({
                     <input
                       type="text"
                       className="text-input inline-input"
-                      aria-label={`Edit name for ${employee.id}`}
+                      aria-label={`編輯員工 ${employee.id} 姓名`}
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                     />
@@ -149,7 +153,7 @@ export function EmployeeTable({
                     <input
                       type="text"
                       className="text-input inline-input"
-                      aria-label={`Edit job title for ${employee.id}`}
+                      aria-label={`編輯員工 ${employee.id} 職稱`}
                       value={editJobTitle}
                       onChange={(e) => setEditJobTitle(e.target.value)}
                     />
@@ -162,7 +166,7 @@ export function EmployeeTable({
                     <input
                       type="text"
                       className="text-input inline-input numeric"
-                      aria-label={`Edit telephone for ${employee.id}`}
+                      aria-label={`編輯員工 ${employee.id} 電話`}
                       value={editTelephone}
                       onChange={(e) => setEditTelephone(e.target.value)}
                     />
@@ -175,11 +179,11 @@ export function EmployeeTable({
                     <label className="checkbox-label">
                       <input
                         type="checkbox"
-                        aria-label={`Company employee for ${employee.id}`}
+                        aria-label={`員工 ${employee.id} 是否隸屬公司`}
                         checked={editIsCompany}
                         onChange={(e) => setEditIsCompany(e.target.checked)}
                       />
-                      <span>Company employee</span>
+                      <span>公司所屬員工</span>
                     </label>
                   ) : (
                     <span
@@ -190,8 +194,8 @@ export function EmployeeTable({
                       }`}
                     >
                       {employee.isCompanyEmployee
-                        ? 'Company employee'
-                        : 'External personnel'}
+                        ? '公司所屬員工'
+                        : '外部人員'}
                     </span>
                   )}
                 </td>
@@ -205,7 +209,7 @@ export function EmployeeTable({
                           disabled={isBusy}
                           onClick={() => void saveEdit(employee.id)}
                         >
-                          {isBusy ? 'Saving…' : 'Save'}
+                          {isBusy ? '儲存中…' : '儲存'}
                         </button>
                         <button
                           type="button"
@@ -213,7 +217,7 @@ export function EmployeeTable({
                           disabled={isBusy}
                           onClick={cancelEdit}
                         >
-                          Cancel
+                          取消
                         </button>
                       </div>
                     ) : (
@@ -221,20 +225,20 @@ export function EmployeeTable({
                         <button
                           type="button"
                           className="secondary-button button-sm"
-                          aria-label={`Edit ${employee.name}`}
+                          aria-label={`編輯${employee.name}`}
                           disabled={isBusy}
                           onClick={() => startEdit(employee)}
                         >
-                          Edit
+                          編輯
                         </button>
                         <button
                           type="button"
                           className="danger-button button-sm"
-                          aria-label={`Remove ${employee.name}`}
+                          aria-label={`移除${employee.name}`}
                           disabled={isBusy}
                           onClick={() => void handleRemove(employee.id)}
                         >
-                          Remove
+                          移除
                         </button>
                       </div>
                     )}
@@ -245,6 +249,7 @@ export function EmployeeTable({
           })}
         </tbody>
       </table>
+      <Pagination currentPage={currentPage} pageSize={pageSize} totalItems={employees.length} onPageChange={setPage} />
     </div>
   );
 }

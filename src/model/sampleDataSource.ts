@@ -5,6 +5,7 @@ import {
 import type { FactoryQueryService } from './queryInterface';
 import type {
   AnomalyRecord,
+  CreateFactoryInput,
   CreateAnomalyInput,
   CreateEmployeeInput,
   CreateSensorInput,
@@ -27,6 +28,7 @@ export interface SampleFactoryRow {
   readonly id: string;
   readonly name: string;
   readonly carbonBalance: number;
+  readonly address?: string;
 }
 
 export interface SampleSaleRow {
@@ -60,37 +62,37 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
   factories: [
     {
       id: 'F-101',
-      name: 'North Harbor Plant',
+      name: '北港工廠',
       carbonBalance: 1420,
     },
     {
       id: 'F-102',
-      name: 'Taichung Assembly Plant',
+      name: '台中組裝廠',
       carbonBalance: 860,
     },
     {
       id: 'F-103',
-      name: 'Tainan Solar Annex',
+      name: '台南太陽能廠',
       carbonBalance: 540,
     },
   ],
   exchanges: [
     {
       id: 'EX-EU',
-      name: 'European Carbon Exchange',
-      country: 'Germany',
+      name: '歐洲碳交易所',
+      country: '德國',
       currency: 'EUR',
     },
     {
       id: 'EX-TW',
-      name: 'Taiwan Carbon Exchange',
-      country: 'Taiwan',
+      name: '台灣碳權交易所',
+      country: '台灣',
       currency: 'TWD',
     },
     {
       id: 'EX-SG',
-      name: 'Singapore Climate Exchange',
-      country: 'Singapore',
+      name: '新加坡氣候交易所',
+      country: '新加坡',
       currency: 'SGD',
     },
   ],
@@ -147,48 +149,48 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       factoryId: 'F-101',
       manufacturer: 'Siemens',
       model: 'QPA2062-CO2',
-      measurementRange: '0–2,000 ppm CO2',
-      notes: 'Installed on main exhaust stack; last calibrated Q3 2026.',
+      measurementRange: '0–2,000 ppm 二氧化碳',
+      notes: '安裝於主排氣管；最近一次校正為 2026 年第三季。',
     },
     {
       id: 'S-102',
       factoryId: 'F-101',
       manufacturer: 'Honeywell',
       model: 'Sensepoint XCD',
-      measurementRange: '0–500 ppm CH4',
-      notes: 'Perimeter standby monitor; awaiting initial telemetry log cycle.',
+      measurementRange: '0–500 ppm 甲烷',
+      notes: '周界備援監測器；等待首次遙測紀錄。',
     },
     {
       id: 'S-201',
       factoryId: 'F-102',
       manufacturer: 'ABB',
       model: 'AO2020-URAS26',
-      measurementRange: '0–1,000 ppm CO2',
-      notes: 'Assembly Line B ventilation duct monitor.',
+      measurementRange: '0–1,000 ppm 二氧化碳',
+      notes: 'B 組裝線通風管監測器。',
     },
     {
       id: 'S-202',
       factoryId: 'F-102',
       manufacturer: 'Vaisala',
       model: 'GMP343',
-      measurementRange: '0–5,000 ppm CO2',
-      notes: 'Paint curing bay continuous probe.',
+      measurementRange: '0–5,000 ppm 二氧化碳',
+      notes: '塗裝固化區連續監測探頭。',
     },
     {
       id: 'S-301',
       factoryId: 'F-103',
       manufacturer: 'Sensirion',
       model: 'SCD41-IND',
-      measurementRange: '400–5,000 ppm CO2',
-      notes: 'Cleanroom ambient baseline sensor.',
+      measurementRange: '400–5,000 ppm 二氧化碳',
+      notes: '無塵室環境基準感測器。',
     },
     {
       id: 'S-302',
       factoryId: 'F-103',
       manufacturer: 'Testo',
       model: '6651-TH',
-      measurementRange: '-20–70 C / 0–100% RH',
-      notes: 'Inverter hall standby monitor; no log entries recorded.',
+      measurementRange: '-20–70°C／相對濕度 0–100%',
+      notes: '變流器室備援監測器；目前尚無日誌紀錄。',
     },
   ],
   sensorLogs: [
@@ -196,53 +198,90 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       id: 'LOG-101-1',
       sensorId: 'S-101',
       timestamp: '2026-11-28 08:00',
-      text: 'Scheduled zero-point check completed within +/-1.5 ppm tolerance.',
+      logType: '正常',
+      text: '已完成排定的零點檢查，偏差在 ±1.5 ppm 容許範圍內。',
     },
     {
       id: 'LOG-101-2',
       sensorId: 'S-101',
       timestamp: '2026-11-29 13:45',
-      text: 'Peak exhaust flow recorded at 612 ppm CO2 during furnace shift change.',
+      logType: '異常',
+      text: '爐區交班期間測得排氣二氧化碳峰值 612 ppm。',
     },
     {
       id: 'LOG-101-3',
       sensorId: 'S-101',
       timestamp: '2026-12-01 07:15',
-      text: 'Firmware heartbeat normal; filter cartridge inspection scheduled.',
+      logType: '正常',
+      text: '韌體心跳訊號正常；已排定濾芯檢查。',
     },
     {
       id: 'LOG-201-1',
       sensorId: 'S-201',
       timestamp: '2026-11-22 09:10',
-      text: 'Ventilation damper maintenance window logged; nominal return at 09:40.',
+      logType: '正常',
+      text: '已記錄通風閥維護時段，預計於 09:40 恢復正常。',
     },
     {
       id: 'LOG-201-2',
       sensorId: 'S-201',
       timestamp: '2026-11-30 16:00',
-      text: 'Monthly drift audit passed with 0.4% variance.',
+      logType: '正常',
+      text: '每月漂移檢查通過，偏差為 0.4%。',
     },
     {
       id: 'LOG-202-1',
       sensorId: 'S-202',
       timestamp: '2026-11-25 11:30',
-      text: 'Curing cycle batch #418 completed below emissions threshold.',
+      logType: '正常',
+      text: '第 418 批固化製程已完成，排放值低於門檻。',
     },
     {
       id: 'LOG-301-1',
       sensorId: 'S-301',
       timestamp: '2026-11-27 10:00',
-      text: 'Baseline ambient reading steady at 428 ppm CO2.',
+      logType: '正常',
+      text: '環境基準讀值穩定，二氧化碳濃度為 428 ppm。',
     },
   ],
   anomalies: [
     {
+      id: 'E000000001',
+      factoryId: 'F-101',
+      sensorId: 'S-101',
+      type: '資料範圍',
+      description: '歷史用電負載小於 400',
+      resolutionStatus: 'resolved',
+      logIds: [],
+      handlerEmployeeIds: [],
+    },
+    {
+      id: 'E000000002',
+      factoryId: 'F-101',
+      sensorId: 'S-101',
+      type: '資料範圍',
+      description: '電壓值大於 300',
+      resolutionStatus: 'resolved',
+      logIds: [],
+      handlerEmployeeIds: [],
+    },
+    {
+      id: 'E000000003',
+      factoryId: 'F-101',
+      sensorId: 'S-101',
+      type: '感測器故障',
+      description: 'Vaisala PTB210 感測器故障',
+      resolutionStatus: 'unresolved',
+      logIds: [],
+      handlerEmployeeIds: [],
+    },
+    {
       id: 'ANM-101',
       factoryId: 'F-101',
       sensorId: 'S-101',
-      type: 'CO2 Exhaust Spike',
+      type: '二氧化碳排氣濃度尖峰',
       description:
-        'Exhaust concentration peaked at 612 ppm during furnace shift change; exceeds normal 500 ppm baseline.',
+        '爐區交班期間排氣濃度峰值達 612 ppm，超過 500 ppm 的正常基準。',
       resolutionStatus: 'unresolved',
       logIds: ['LOG-101-2'],
       handlerEmployeeIds: [],
@@ -251,9 +290,9 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       id: 'ANM-102',
       factoryId: 'F-101',
       sensorId: 'S-101',
-      type: 'Filter Cartridge Wear',
+      type: '濾芯耗損',
       description:
-        'Intake filter inspection flagged early particulate buildup; replacement cartridge ordered.',
+        '進氣濾網檢查發現粉塵提早堆積，已訂購替換濾芯。',
       resolutionStatus: 'in-progress',
       logIds: ['LOG-101-3'],
       handlerEmployeeIds: ['E-102'],
@@ -262,9 +301,9 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       id: 'ANM-103',
       factoryId: 'F-101',
       sensorId: 'S-101',
-      type: 'Zero-Point Calibration Drift',
+      type: '零點校正漂移',
       description:
-        'Minor +1.4 ppm zero-point offset observed prior to scheduled check and recalibrated within tolerance.',
+        '排定檢查前發現零點偏移 +1.4 ppm，重新校正後已回到容許範圍。',
       resolutionStatus: 'resolved',
       logIds: ['LOG-101-1'],
       handlerEmployeeIds: ['E-101', 'USR-EMP-1'],
@@ -273,9 +312,8 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       id: 'ANM-201',
       factoryId: 'F-102',
       sensorId: 'S-201',
-      type: 'Damper Response Delay',
-      description:
-        'Ventilation damper returned to nominal 5 minutes behind target during maintenance window.',
+      type: '風閥反應延遲',
+      description: '維護期間通風閥比預定時間晚 5 分鐘恢復正常。',
       resolutionStatus: 'resolved',
       logIds: ['LOG-201-1'],
       handlerEmployeeIds: ['E-201'],
@@ -285,40 +323,40 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
     {
       id: 'E-101',
       factoryId: 'F-101',
-      name: 'Lin Mei-Hua',
-      jobTitle: 'Plant Operations Manager',
+      name: '林美華',
+      jobTitle: '廠務營運經理',
       telephone: '02-2718-4401',
       isCompanyEmployee: true,
     },
     {
       id: 'E-102',
       factoryId: 'F-101',
-      name: 'Chen Wei-Ting',
-      jobTitle: 'Environmental Compliance Lead',
+      name: '陳韋廷',
+      jobTitle: '環境法規主管',
       telephone: '02-2718-4418',
       isCompanyEmployee: false,
     },
     {
       id: 'E-201',
       factoryId: 'F-102',
-      name: 'Wang Chih-Hao',
-      jobTitle: 'Facility Safety Engineer',
+      name: '王志豪',
+      jobTitle: '廠區安全工程師',
       telephone: '04-2359-7102',
       isCompanyEmployee: true,
     },
     {
       id: 'E-202',
       factoryId: 'F-102',
-      name: 'Wu Pei-Shan',
-      jobTitle: 'Carbon Accounting Coordinator',
+      name: '吳佩珊',
+      jobTitle: '碳盤查專員',
       telephone: '04-2359-7115',
       isCompanyEmployee: false,
     },
     {
       id: 'E-301',
       factoryId: 'F-103',
-      name: 'Huang Chia-Ling',
-      jobTitle: 'Site Supervisor',
+      name: '黃佳玲',
+      jobTitle: '廠區主管',
       telephone: '06-505-3209',
       isCompanyEmployee: true,
     },
@@ -329,20 +367,20 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
   factories: [
     {
       id: 'F-901',
-      name: 'Kaohsiung Port Mill',
+      name: '高雄港區工廠',
       carbonBalance: 2100,
     },
     {
       id: 'F-902',
-      name: 'Hsinchu Clean Lab',
+      name: '新竹潔淨實驗室',
       carbonBalance: 315,
     },
   ],
   exchanges: [
     {
       id: 'EX-JP',
-      name: 'Japan Carbon Market',
-      country: 'Japan',
+      name: '日本碳市場',
+      country: '日本',
       currency: 'JPY',
     },
   ],
@@ -363,8 +401,8 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
       factoryId: 'F-901',
       manufacturer: 'Yokogawa',
       model: 'TDLS8000',
-      measurementRange: '0–10,000 ppm CO2',
-      notes: 'Kiln stack laser analyzer.',
+      measurementRange: '0–10,000 ppm 二氧化碳',
+      notes: '窯爐排氣管雷射分析儀。',
     },
   ],
   sensorLogs: [
@@ -372,7 +410,8 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
       id: 'LOG-901-1',
       sensorId: 'S-901',
       timestamp: '2026-12-03 08:30',
-      text: 'Optical alignment verified after routine purge.',
+      logType: '正常',
+      text: '例行清潔後已確認光學校準正常。',
     },
   ],
   anomalies: [
@@ -380,8 +419,8 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
       id: 'ANM-901',
       factoryId: 'F-901',
       sensorId: 'S-901',
-      type: 'Optical Alignment Drift',
-      description: 'Laser path attenuation noticed after routine kiln purge.',
+      type: '光學校準漂移',
+      description: '窯爐例行清潔後發現雷射路徑衰減。',
       resolutionStatus: 'unresolved',
       logIds: ['LOG-901-1'],
       handlerEmployeeIds: ['E-901'],
@@ -391,16 +430,16 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
     {
       id: 'E-901',
       factoryId: 'F-901',
-      name: 'Chang Yu-Cheng',
-      jobTitle: 'Mill Director',
+      name: '張育誠',
+      jobTitle: '工廠主管',
       telephone: '07-812-9001',
       isCompanyEmployee: true,
     },
     {
       id: 'E-902',
       factoryId: 'F-902',
-      name: 'Tsai Yi-Chun',
-      jobTitle: 'Lab Operations Lead',
+      name: '蔡怡君',
+      jobTitle: '實驗室營運主管',
       telephone: '03-577-2204',
       isCompanyEmployee: false,
     },
@@ -437,7 +476,7 @@ export function createSampleQueryService(
   options: SampleQueryServiceOptions = {},
 ): FactoryQueryService {
   const {
-    sourceLabel = 'Sample data (read-only)',
+    sourceLabel = '範例資料（唯讀）',
     isSampleData = true,
     delayMs = 0,
     membershipStore = defaultEmployeeMembershipStore,
@@ -466,6 +505,7 @@ export function createSampleQueryService(
       // Read carbon balance directly from the factory record without deducting sales.
       carbonBalance: factory.carbonBalance,
       latestSale: findLatestSale(factorySales),
+      ...(factory.address !== undefined ? { address: factory.address } : {}),
     };
   }
 
@@ -476,6 +516,21 @@ export function createSampleQueryService(
     async listFactories(): Promise<readonly FactorySummary[]> {
       await delay(delayMs);
       return factories.map(toFactorySummary);
+    },
+
+    async createFactory(input: CreateFactoryInput): Promise<FactorySummary> {
+      await delay(delayMs);
+      const name = input.name.trim();
+      const address = input.address.trim();
+      if (!name || !address) throw new Error('請輸入工廠名稱與地址。');
+      if (factories.some((factory) => factory.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error(`工廠「${name}」已存在。`);
+      }
+      const sequence = factories.length + 1;
+      const id = `F-${String(Date.now()).slice(-6)}${String(sequence).padStart(2, '0')}`;
+      const created: SampleFactoryRow = { id, name, address, carbonBalance: 0 };
+      factories.push(created);
+      return toFactorySummary(created);
     },
 
     async getFactoryById(factoryId: string): Promise<FactorySummary | null> {
@@ -587,7 +642,7 @@ export function createSampleQueryService(
       await delay(delayMs);
       const factory = factories.find((item) => item.id === factoryId);
       if (!factory) {
-        throw new Error(`Factory "${factoryId}" does not exist.`);
+        throw new Error(`找不到工廠「${factoryId}」。`);
       }
       const id = input.id.trim();
       const manufacturer = input.manufacturer.trim();
@@ -596,16 +651,16 @@ export function createSampleQueryService(
       const notes = input.notes.trim();
 
       if (!id) {
-        throw new Error('Sensor ID is required.');
+        throw new Error('請輸入感測器編號。');
       }
       if (!manufacturer) {
-        throw new Error('Manufacturer is required.');
+        throw new Error('請輸入廠牌。');
       }
       if (!model) {
-        throw new Error('Model is required.');
+        throw new Error('請輸入型號。');
       }
       if (!measurementRange) {
-        throw new Error('Measurement range is required.');
+        throw new Error('請輸入資料範圍。');
       }
       if (
         sensors.some(
@@ -615,7 +670,7 @@ export function createSampleQueryService(
         )
       ) {
         throw new Error(
-          `Sensor "${id}" already exists in factory "${factoryId}".`,
+          `感測器「${id}」已存在於工廠「${factoryId}」。`,
         );
       }
 
@@ -642,7 +697,7 @@ export function createSampleQueryService(
       );
       if (index === -1) {
         throw new Error(
-          `Sensor "${sensorId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到感測器「${sensorId}」。`,
         );
       }
 
@@ -652,13 +707,13 @@ export function createSampleQueryService(
       const notes = input.notes.trim();
 
       if (!manufacturer) {
-        throw new Error('Manufacturer is required.');
+        throw new Error('請輸入廠牌。');
       }
       if (!model) {
-        throw new Error('Model is required.');
+        throw new Error('請輸入型號。');
       }
       if (!measurementRange) {
-        throw new Error('Measurement range is required.');
+        throw new Error('請輸入資料範圍。');
       }
 
       const updated: SensorDetails = {
@@ -679,7 +734,7 @@ export function createSampleQueryService(
       );
       if (index === -1) {
         throw new Error(
-          `Sensor "${sensorId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到感測器「${sensorId}」。`,
         );
       }
       sensors.splice(index, 1);
@@ -696,17 +751,17 @@ export function createSampleQueryService(
       );
       if (!sensor) {
         throw new Error(
-          `Sensor "${sensorId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到感測器「${sensorId}」。`,
         );
       }
 
       const timestamp = input.timestamp.trim();
       const text = input.text.trim();
       if (!timestamp) {
-        throw new Error('Log timestamp is required.');
+        throw new Error('請輸入日誌時間戳。');
       }
       if (!text) {
-        throw new Error('Log text is required.');
+        throw new Error('請輸入日誌內容。');
       }
 
       const existingCount = sensorLogs.filter(
@@ -742,7 +797,7 @@ export function createSampleQueryService(
       );
       if (!sensor) {
         throw new Error(
-          `Sensor "${sensorId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到感測器「${sensorId}」。`,
         );
       }
       const index = sensorLogs.findIndex(
@@ -750,17 +805,17 @@ export function createSampleQueryService(
       );
       if (index === -1) {
         throw new Error(
-          `Log entry "${logId}" does not exist for sensor "${sensorId}".`,
+          `感測器「${sensorId}」找不到日誌「${logId}」。`,
         );
       }
 
       const timestamp = input.timestamp.trim();
       const text = input.text.trim();
       if (!timestamp) {
-        throw new Error('Log timestamp is required.');
+        throw new Error('請輸入日誌時間戳。');
       }
       if (!text) {
-        throw new Error('Log text is required.');
+        throw new Error('請輸入日誌內容。');
       }
 
       const updated: SensorLogEntry = {
@@ -783,17 +838,17 @@ export function createSampleQueryService(
       );
       if (!sensor) {
         throw new Error(
-          `Sensor "${sensorId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到感測器「${sensorId}」。`,
         );
       }
 
       const type = input.type.trim();
       const description = input.description.trim();
       if (!type) {
-        throw new Error('Anomaly type is required.');
+        throw new Error('請輸入異常類型。');
       }
       if (!description) {
-        throw new Error('Anomaly description is required.');
+        throw new Error('請輸入異常描述。');
       }
 
       let seq = anomalies.length + 101;
@@ -836,7 +891,7 @@ export function createSampleQueryService(
       );
       if (index === -1) {
         throw new Error(
-          `Anomaly "${anomalyId}" does not exist for sensor "${sensorId}".`,
+          `感測器「${sensorId}」找不到異常「${anomalyId}」。`,
         );
       }
 
@@ -849,10 +904,10 @@ export function createSampleQueryService(
           : current.description;
 
       if (!nextType) {
-        throw new Error('Anomaly type is required.');
+        throw new Error('請輸入異常類型。');
       }
       if (!nextDescription) {
-        throw new Error('Anomaly description is required.');
+        throw new Error('請輸入異常描述。');
       }
 
       const updated: AnomalyRecord = {
@@ -880,20 +935,20 @@ export function createSampleQueryService(
       await delay(delayMs);
       const factory = factories.find((item) => item.id === factoryId);
       if (!factory) {
-        throw new Error(`Factory "${factoryId}" does not exist.`);
+        throw new Error(`找不到工廠「${factoryId}」。`);
       }
 
       const name = input.name.trim();
       const jobTitle = input.jobTitle.trim();
       const telephone = input.telephone.trim();
       if (!name) {
-        throw new Error('Employee name is required.');
+        throw new Error('請輸入員工姓名。');
       }
       if (!jobTitle) {
-        throw new Error('Job title is required.');
+        throw new Error('請輸入職稱。');
       }
       if (!telephone) {
-        throw new Error('Telephone number is required.');
+        throw new Error('請輸入電話。');
       }
 
       let id = input.id?.trim() ?? '';
@@ -914,7 +969,7 @@ export function createSampleQueryService(
         membershipStore.hasEmployee(factoryId, id)
       ) {
         throw new Error(
-          `Employee "${id}" already exists in factory "${factoryId}".`,
+          `員工「${id}」已存在於工廠「${factoryId}」。`,
         );
       }
 
@@ -940,13 +995,13 @@ export function createSampleQueryService(
       const jobTitle = input.jobTitle.trim();
       const telephone = input.telephone.trim();
       if (!name) {
-        throw new Error('Employee name is required.');
+        throw new Error('請輸入員工姓名。');
       }
       if (!jobTitle) {
-        throw new Error('Job title is required.');
+        throw new Error('請輸入職稱。');
       }
       if (!telephone) {
-        throw new Error('Telephone number is required.');
+        throw new Error('請輸入電話。');
       }
 
       const index = employees.findIndex(
@@ -981,7 +1036,7 @@ export function createSampleQueryService(
       }
 
       throw new Error(
-        `Employee "${employeeId}" does not exist at factory "${factoryId}".`,
+        `工廠「${factoryId}」找不到員工「${employeeId}」。`,
       );
     },
 
@@ -996,7 +1051,7 @@ export function createSampleQueryService(
       const inStore = membershipStore.hasEmployee(factoryId, employeeId);
       if (index === -1 && !inStore) {
         throw new Error(
-          `Employee "${employeeId}" does not exist at factory "${factoryId}".`,
+          `工廠「${factoryId}」找不到員工「${employeeId}」。`,
         );
       }
       if (index !== -1) {
@@ -1008,8 +1063,8 @@ export function createSampleQueryService(
 }
 
 export function createFailingQueryService(
-  failureMessage = 'Sample data source could not be read.',
-  sourceLabel = 'Sample data (simulated read failure)',
+  failureMessage = '無法讀取範例資料來源。',
+  sourceLabel = '範例資料（模擬讀取失敗）',
 ): FactoryQueryService {
   const fail = async <T,>(): Promise<T> => {
     throw new Error(failureMessage);
@@ -1019,6 +1074,7 @@ export function createFailingQueryService(
     sourceLabel,
     isSampleData: true,
     listFactories: () => fail(),
+    createFactory: () => fail(),
     getFactoryById: () => fail(),
     getSaleRecordsByFactory: () => fail(),
     getExchangeById: () => fail(),

@@ -1,5 +1,6 @@
 import type {
   AnomalyRecord,
+  CreateFactoryInput,
   CreateAnomalyInput,
   CreateEmployeeInput,
   CreateSensorInput,
@@ -27,6 +28,7 @@ export interface FactoryQueryService {
   readonly isSampleData: boolean;
 
   listFactories(): Promise<readonly FactorySummary[]>;
+  createFactory(input: CreateFactoryInput): Promise<FactorySummary>;
   getFactoryById(factoryId: string): Promise<FactorySummary | null>;
   getSaleRecordsByFactory(factoryId: string): Promise<readonly SaleRecord[]>;
   getExchangeById(exchangeId: string): Promise<ExchangeDetails | null>;

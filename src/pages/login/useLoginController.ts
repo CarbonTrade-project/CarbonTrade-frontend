@@ -28,7 +28,7 @@ export function useLoginController(
       onSuccess();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Unable to sign in. Please try again.',
+        err instanceof Error ? err.message : '登入失敗，請稍後再試。',
       );
     } finally {
       setIsSubmitting(false);

@@ -25,7 +25,7 @@ export function useExchangeDetailsController(
       if (!exchange) {
         return {
           status: 'not-found',
-          message: `Exchange "${exchangeId}" does not exist.`,
+          message: `找不到交易所「${exchangeId}」。`,
         };
       }
 

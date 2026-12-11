@@ -6,6 +6,7 @@ import {
 } from '../model/sampleDataSource';
 import type {
   AnomalyRecord,
+  CreateFactoryInput,
   CreateAnomalyInput,
   CreateEmployeeInput,
   CreateSensorInput,
@@ -35,6 +36,7 @@ import {
   mapSensorDetailsDto,
   mapSensorLogEntryDto,
   toCreateAnomalyRequestDto,
+  toCreateFactoryRequestDto,
   toCreateEmployeeRequestDto,
   toCreateSensorLogRequestDto,
   toCreateSensorRequestDto,
@@ -70,7 +72,7 @@ export function createApiFactoryQueryService(
   options: ApiFactoryQueryServiceOptions = {},
 ): FactoryQueryService {
   const {
-    sourceLabel = 'Sample data (Mock API)',
+    sourceLabel = '範例資料（模擬 API）',
     isSampleData = true,
   } = options;
 
@@ -83,6 +85,14 @@ export function createApiFactoryQueryService(
         API_ROUTES.factories.list(),
       );
       return response.items.map(mapFactorySummaryDto);
+    },
+
+    async createFactory(input: CreateFactoryInput): Promise<FactorySummary> {
+      const dto = await apiClient.post<FactorySummaryDto>(
+        API_ROUTES.factories.list(),
+        toCreateFactoryRequestDto(input),
+      );
+      return mapFactorySummaryDto(dto);
     },
 
     async getFactoryById(factoryId: string): Promise<FactorySummary | null> {
@@ -351,7 +361,7 @@ export function createConfiguredFactoryQueryService(
   if (mode === 'live') {
     const client = createApiClient(createFetchTransport({ baseUrl }));
     return createApiFactoryQueryService(client, {
-      sourceLabel: options.sourceLabel ?? 'Live API',
+      sourceLabel: options.sourceLabel ?? '正式 API',
       isSampleData: false,
     });
   }
@@ -362,7 +372,7 @@ export function createConfiguredFactoryQueryService(
     }),
   );
   return createApiFactoryQueryService(client, {
-    sourceLabel: options.sourceLabel ?? 'Sample data (Mock API)',
+    sourceLabel: options.sourceLabel ?? '範例資料（模擬 API）',
     isSampleData: true,
   });
 }

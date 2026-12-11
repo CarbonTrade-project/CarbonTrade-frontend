@@ -1,5 +1,6 @@
 import type { EmployeeMembershipStore } from '../model/membershipStore';
 import {
+  type CreateFactoryRequestDto,
   createSampleQueryService,
   DEFAULT_SAMPLE_DATASET,
   type SampleDataset,
@@ -53,14 +54,14 @@ function methodNotAllowedResponse(request: ApiRequest): ApiResponse {
   return errorResponse(
     405,
     'METHOD_NOT_ALLOWED',
-    `Method ${request.method} is not supported for ${request.path}.`,
+    `路徑「${request.path}」不支援 ${request.method} 方法。`,
   );
 }
 
 function mapMutationError(error: unknown): ApiResponse {
   const message =
     error instanceof Error ? error.message : 'Mutation request failed.';
-  if (/does not exist/i.test(message)) {
+  if (/does not exist|找不到|不存在/i.test(message)) {
     return notFoundResponse(message);
   }
   return errorResponse(400, 'BAD_REQUEST', message);
@@ -82,6 +83,11 @@ export function createMockApiTransport(
   return async (request: ApiRequest): Promise<ApiResponse> => {
     try {
       if (matchRouteTemplate(API_ROUTE_TEMPLATES.factoriesList, request.path)) {
+        if (request.method === 'POST') {
+          const body = request.body as CreateFactoryRequestDto;
+          const factory = await sampleService.createFactory(body);
+          return okResponse(toFactorySummaryDto(factory), 201);
+        }
         if (request.method !== 'GET') {
           return methodNotAllowedResponse(request);
         }
@@ -102,7 +108,7 @@ export function createMockApiTransport(
         );
         if (!factory) {
           return notFoundResponse(
-            `Factory "${factoryDetailParams.factoryId}" does not exist.`,
+            `找不到工廠「${factoryDetailParams.factoryId}」。`,
           );
         }
         return okResponse(toFactorySummaryDto(factory));
@@ -135,7 +141,7 @@ export function createMockApiTransport(
         );
         if (!exchange) {
           return notFoundResponse(
-            `Exchange "${exchangeParams.exchangeId}" does not exist.`,
+            `找不到交易所「${exchangeParams.exchangeId}」。`,
           );
         }
         return okResponse(toExchangeDetailsDto(exchange));
@@ -181,7 +187,7 @@ export function createMockApiTransport(
           );
           if (!sensor) {
             return notFoundResponse(
-              `Sensor "${sensorDetailParams.sensorId}" does not exist at factory "${sensorDetailParams.factoryId}".`,
+              `工廠「${sensorDetailParams.factoryId}」找不到感測器「${sensorDetailParams.sensorId}」。`,
             );
           }
           return okResponse(toSensorDetailsDto(sensor));
@@ -301,7 +307,12 @@ export function createMockApiTransport(
             {
               type: body.type,
               description: body.description,
-              resolutionStatus: body.resolution_status,
+              resolutionStatus:
+                body.handling_status === 1
+                  ? 'resolved'
+                  : body.handling_status === 0
+                    ? 'unresolved'
+                    : undefined,
               logIds: body.log_ids,
               handlerEmployeeIds: body.handler_employee_ids,
             },
@@ -368,7 +379,7 @@ export function createMockApiTransport(
         return methodNotAllowedResponse(request);
       }
 
-      return notFoundResponse(`No mock API route matches "${request.path}".`);
+      return notFoundResponse(`找不到模擬 API 路徑「${request.path}」。`);
     } catch (error) {
       return mapMutationError(error);
     }

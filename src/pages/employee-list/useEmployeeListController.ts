@@ -4,7 +4,6 @@ import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets, type AuthUser } from '../../model/authTypes';
 import { useQueryService } from '../../model/queryServiceContext';
 import type {
-  CreateEmployeeInput,
   EmployeeRecord,
   FactorySummary,
   QueryState,
@@ -14,17 +13,16 @@ import type {
 export interface EmployeeListPageData {
   readonly factory: FactorySummary;
   readonly employees: readonly EmployeeRecord[];
-  readonly availableEmployees: readonly AuthUser[];
 }
 
 export interface EmployeeListControllerResult {
   readonly queryState: QueryState<EmployeeListPageData>;
   readonly canManageEmployees: boolean;
+  searchAvailableEmployee: (query: string) => Promise<AuthUser | null>;
   addEmployee: (
     employeeUserId: string,
     isCompanyEmployee?: boolean,
   ) => Promise<void>;
-  createEmployee: (input: CreateEmployeeInput) => Promise<void>;
   updateEmployee: (
     employeeId: string,
     input: UpdateEmployeeInput,
@@ -45,24 +43,21 @@ export function useEmployeeListController(
     queryService,
     `employee-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
-      const [factory, employees, availableEmployees] = await Promise.all([
+      const [factory, employees] = await Promise.all([
         queryService.getFactoryById(factoryId),
         queryService.getEmployeesByFactory(factoryId),
-        canManageEmployees
-          ? authService.listAvailableEmployeesForFactory(factoryId)
-          : Promise.resolve<readonly AuthUser[]>([]),
       ]);
 
       if (!factory) {
         return {
           status: 'not-found',
-          message: `Factory "${factoryId}" does not exist.`,
+          message: `找不到工廠「${factoryId}」。`,
         };
       }
 
       return {
         status: 'ready',
-        data: { factory, employees, availableEmployees },
+        data: { factory, employees },
       };
     },
   );
@@ -70,7 +65,7 @@ export function useEmployeeListController(
   const assertCanManage = useCallback(() => {
     if (!canManageEmployees) {
       throw new Error(
-        'Only the Factory Owner of this factory can manage employee records.',
+        '只有此工廠的負責人可以管理員工資料。',
       );
     }
   }, [canManageEmployees]);
@@ -88,13 +83,12 @@ export function useEmployeeListController(
     [assertCanManage, authService, factoryId],
   );
 
-  const createEmployee = useCallback(
-    async (input: CreateEmployeeInput): Promise<void> => {
+  const searchAvailableEmployee = useCallback(
+    async (query: string) => {
       assertCanManage();
-      await queryService.createEmployee(factoryId, input);
-      setRefreshTick((tick) => tick + 1);
+      return authService.searchAvailableEmployeeForFactory(factoryId, query);
     },
-    [assertCanManage, queryService, factoryId],
+    [assertCanManage, authService, factoryId],
   );
 
   const updateEmployee = useCallback(
@@ -118,8 +112,8 @@ export function useEmployeeListController(
   return {
     queryState,
     canManageEmployees,
+    searchAvailableEmployee,
     addEmployee,
-    createEmployee,
     updateEmployee,
     deleteEmployee,
   };

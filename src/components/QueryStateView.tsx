@@ -4,7 +4,7 @@ export interface StateActionLink {
   readonly onClick: () => void;
 }
 
-export function LoadingMessage({ label = 'Loading records…' }: { readonly label?: string }) {
+export function LoadingMessage({ label = '資料載入中…' }: { readonly label?: string }) {
   return (
     <div className="state-box state-loading" role="status" aria-live="polite">
       <p>{label}</p>
@@ -36,7 +36,7 @@ export function ReadErrorMessage({
 }) {
   return (
     <div className="state-box state-error" role="alert">
-      <h2 className="state-title">Read failure</h2>
+      <h2 className="state-title">讀取失敗</h2>
       <p className="state-description">{message}</p>
       {backLink && (
         <p className="state-action">
@@ -65,7 +65,7 @@ export function NotFoundMessage({
 }) {
   return (
     <div className="state-box state-not-found" role="status">
-      <h2 className="state-title">Record not found</h2>
+      <h2 className="state-title">找不到資料</h2>
       <p className="state-description">{message}</p>
       <p className="state-action">
         <a

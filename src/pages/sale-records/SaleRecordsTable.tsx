@@ -19,19 +19,19 @@ export function SaleRecordsTable({
 }: SaleRecordsTableProps) {
   return (
     <div className="table-wrap">
-      <table className="data-table" aria-label="Sale records">
+      <table className="data-table" aria-label="交易紀錄">
         <thead>
           <tr>
-            <th scope="col">Transaction time</th>
-            <th scope="col">Exchange</th>
+            <th scope="col">交易時間</th>
+            <th scope="col">交易所</th>
             <th scope="col" className="col-numeric">
-              Quantity sold
+              交易數量
             </th>
             <th scope="col" className="col-numeric">
-              Unit price
+              交易單價
             </th>
-            <th scope="col">Currency</th>
-            <th scope="col">Payment status</th>
+            <th scope="col">幣別</th>
+            <th scope="col">收款狀態</th>
           </tr>
         </thead>
         <tbody>

@@ -20,25 +20,25 @@ export function SensorDetailPanel({
 
   return (
     <div className="detail-section">
-      <dl className="detail-grid" aria-label="Sensor details">
+      <dl className="detail-grid" aria-label="感測器資訊">
         <div className="detail-row">
-          <dt className="meta-label">Sensor ID</dt>
+          <dt className="meta-label">感測器編號</dt>
           <dd className="detail-value numeric">{sensor.id}</dd>
         </div>
         <div className="detail-row">
-          <dt className="meta-label">Manufacturer</dt>
+          <dt className="meta-label">廠牌</dt>
           <dd className="detail-value">{sensor.manufacturer}</dd>
         </div>
         <div className="detail-row">
-          <dt className="meta-label">Model</dt>
+          <dt className="meta-label">型號</dt>
           <dd className="detail-value numeric">{sensor.model}</dd>
         </div>
         <div className="detail-row">
-          <dt className="meta-label">Measurement range</dt>
+          <dt className="meta-label">資料範圍</dt>
           <dd className="detail-value numeric">{sensor.measurementRange}</dd>
         </div>
         <div className="detail-row">
-          <dt className="meta-label">Notes</dt>
+          <dt className="meta-label">備註</dt>
           <dd className="detail-value">{sensor.notes || '—'}</dd>
         </div>
       </dl>
@@ -52,7 +52,7 @@ export function SensorDetailPanel({
             onOpenLog();
           }}
         >
-          Open sensor log →
+          查看感測器日誌 →
         </a>
       </div>
     </div>

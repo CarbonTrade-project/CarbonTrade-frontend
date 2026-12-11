@@ -1,6 +1,6 @@
 import type {
   AnomalyRecord,
-  AnomalyResolutionStatus,
+  CreateFactoryInput,
   CreateAnomalyInput,
   CreateEmployeeInput,
   CreateSensorInput,
@@ -33,6 +33,12 @@ export interface FactorySummaryDto {
   readonly name: string;
   readonly carbon_balance: number;
   readonly latest_sale: LatestSaleSummaryDto | null;
+  readonly address?: string;
+}
+
+export interface CreateFactoryRequestDto {
+  readonly name: string;
+  readonly address: string;
 }
 
 export interface SaleRecordDto {
@@ -67,6 +73,7 @@ export interface SensorLogEntryDto {
   readonly log_id: string;
   readonly sensor_id: string;
   readonly timestamp: string;
+  readonly log_type?: string;
   readonly text: string;
 }
 
@@ -76,9 +83,9 @@ export interface AnomalyRecordDto {
   readonly sensor_id: string;
   readonly type: string;
   readonly description: string;
-  readonly resolution_status: AnomalyResolutionStatus;
-  readonly log_ids: readonly string[];
-  readonly handler_employee_ids: readonly string[];
+  readonly handling_status: 0 | 1;
+  readonly log_ids?: readonly string[];
+  readonly handler_employee_ids?: readonly string[];
 }
 
 export interface CreateSensorRequestDto {
@@ -116,7 +123,7 @@ export interface CreateAnomalyRequestDto {
 export interface UpdateAnomalyRequestDto {
   readonly type?: string;
   readonly description?: string;
-  readonly resolution_status?: AnomalyResolutionStatus;
+  readonly handling_status?: 0 | 1;
   readonly log_ids?: readonly string[];
   readonly handler_employee_ids?: readonly string[];
 }
@@ -163,6 +170,7 @@ export function mapFactorySummaryDto(dto: FactorySummaryDto): FactorySummary {
     name: dto.name,
     carbonBalance: dto.carbon_balance,
     latestSale: mapLatestSaleSummaryDto(dto.latest_sale),
+    ...(dto.address !== undefined ? { address: dto.address } : {}),
   };
 }
 
@@ -205,6 +213,7 @@ export function mapSensorLogEntryDto(dto: SensorLogEntryDto): SensorLogEntry {
     id: dto.log_id,
     sensorId: dto.sensor_id,
     timestamp: dto.timestamp,
+    logType: dto.log_type,
     text: dto.text,
   };
 }
@@ -216,9 +225,9 @@ export function mapAnomalyRecordDto(dto: AnomalyRecordDto): AnomalyRecord {
     sensorId: dto.sensor_id,
     type: dto.type,
     description: dto.description,
-    resolutionStatus: dto.resolution_status,
-    logIds: [...dto.log_ids],
-    handlerEmployeeIds: [...dto.handler_employee_ids],
+    resolutionStatus: dto.handling_status === 1 ? 'resolved' : 'unresolved',
+    logIds: [...(dto.log_ids ?? [])],
+    handlerEmployeeIds: [...(dto.handler_employee_ids ?? [])],
   };
 }
 
@@ -244,7 +253,12 @@ export function toFactorySummaryDto(model: FactorySummary): FactorySummaryDto {
           quantity_sold: model.latestSale.quantitySold,
         }
       : null,
+    ...(model.address !== undefined ? { address: model.address } : {}),
   };
+}
+
+export function toCreateFactoryRequestDto(input: CreateFactoryInput): CreateFactoryRequestDto {
+  return { name: input.name, address: input.address };
 }
 
 export function toSaleRecordDto(model: SaleRecord): SaleRecordDto {
@@ -286,6 +300,7 @@ export function toSensorLogEntryDto(model: SensorLogEntry): SensorLogEntryDto {
     log_id: model.id,
     sensor_id: model.sensorId,
     timestamp: model.timestamp,
+    ...(model.logType !== undefined ? { log_type: model.logType } : {}),
     text: model.text,
   };
 }
@@ -297,7 +312,7 @@ export function toAnomalyRecordDto(model: AnomalyRecord): AnomalyRecordDto {
     sensor_id: model.sensorId,
     type: model.type,
     description: model.description,
-    resolution_status: model.resolutionStatus,
+    handling_status: model.resolutionStatus === 'resolved' ? 1 : 0,
     log_ids: [...model.logIds],
     handler_employee_ids: [...model.handlerEmployeeIds],
   };
@@ -366,7 +381,7 @@ export function toUpdateAnomalyRequestDto(
       ? { description: input.description }
       : {}),
     ...(input.resolutionStatus !== undefined
-      ? { resolution_status: input.resolutionStatus }
+      ? { handling_status: input.resolutionStatus === 'resolved' ? 1 : 0 }
       : {}),
     ...(input.logIds !== undefined ? { log_ids: [...input.logIds] } : {}),
     ...(input.handlerEmployeeIds !== undefined

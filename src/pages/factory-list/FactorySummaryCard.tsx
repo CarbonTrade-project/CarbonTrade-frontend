@@ -4,23 +4,28 @@ import type { FactorySummary } from '../../model/types';
 
 export interface FactorySummaryCardProps {
   readonly factory: FactorySummary;
+  readonly isOwn?: boolean;
   readonly onSelect: (factoryId: string) => void;
 }
 
 export function FactorySummaryCard({
   factory,
+  isOwn = false,
   onSelect,
 }: FactorySummaryCardProps) {
   const href = toHashPath({ page: 'sale-records', factoryId: factory.id });
 
   return (
     <article
-      className="factory-card"
+      className={isOwn ? 'factory-card factory-card--own' : 'factory-card'}
       data-testid={`factory-card-${factory.id}`}
     >
       <div className="factory-card-header">
         <div>
-          <span className="meta-label numeric">{factory.id}</span>
+          <span className="meta-label numeric">
+            {factory.id}
+            {isOwn && ' · 我的公司'}
+          </span>
           <h2 className="factory-card-name">
             <a
               href={href}
@@ -42,13 +47,13 @@ export function FactorySummaryCard({
             onSelect(factory.id);
           }}
         >
-          View sale records →
+          查看交易紀錄 →
         </a>
       </div>
 
       <dl className="factory-card-metrics">
         <div className="metric-cell">
-          <dt className="meta-label">Carbon balance</dt>
+          <dt className="meta-label">碳權餘額</dt>
           <dd
             className="metric-value numeric"
             data-testid={`factory-balance-${factory.id}`}
@@ -58,7 +63,7 @@ export function FactorySummaryCard({
         </div>
 
         <div className="metric-cell">
-          <dt className="meta-label">Latest sale</dt>
+          <dt className="meta-label">最近交易</dt>
           {factory.latestSale ? (
             <dd
               className="metric-value-group"
@@ -79,7 +84,7 @@ export function FactorySummaryCard({
               className="metric-empty"
               data-testid={`factory-latest-sale-${factory.id}`}
             >
-              No sale records
+              尚無交易紀錄
             </dd>
           )}
         </div>

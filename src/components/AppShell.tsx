@@ -4,6 +4,7 @@ import { useQueryService } from '../model/queryServiceContext';
 
 export interface AppShellProps {
   readonly onGoHome: () => void;
+  readonly onGoToMyFactory: (factoryId: string) => void;
   readonly onGoToLogin: () => void;
   readonly onGoToRegister: () => void;
   readonly children: ReactNode;
@@ -11,12 +12,18 @@ export interface AppShellProps {
 
 export function AppShell({
   onGoHome,
+  onGoToMyFactory,
   onGoToLogin,
   onGoToRegister,
   children,
 }: AppShellProps) {
   const queryService = useQueryService();
   const { currentUser, logout } = useAuth();
+  const myFactoryId = currentUser
+    ? currentUser.role === 'owner'
+      ? currentUser.ownedFactoryIds[0]
+      : currentUser.assignedFactoryIds[0]
+    : undefined;
 
   return (
     <div className="app-shell">
@@ -33,7 +40,7 @@ export function AppShell({
             >
               CarbonTrade
             </a>
-            <span className="app-brand-subtitle">Factory Carbon Query</span>
+            <span className="app-brand-subtitle">工廠碳排查詢</span>
           </div>
 
           <div className="app-header-right">
@@ -41,20 +48,32 @@ export function AppShell({
               <div
                 className="sample-data-badge"
                 role="status"
-                aria-label="Data source status"
+                aria-label="資料來源狀態"
               >
                 {queryService.sourceLabel}
               </div>
             )}
 
-            <nav className="auth-nav" aria-label="Account navigation">
+            <nav className="auth-nav" aria-label="帳戶導覽">
               {currentUser ? (
                 <div className="auth-user-bar" data-testid="auth-user-bar">
+                  {myFactoryId ? (
+                    <a
+                      href={`#/factories/${encodeURIComponent(myFactoryId)}/sales`}
+                      className="auth-nav-link"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onGoToMyFactory(myFactoryId);
+                      }}
+                    >
+                      我的工廠
+                    </a>
+                  ) : null}
                   <span className="auth-user-name">
                     {currentUser.displayName}
                   </span>
                   <span className="auth-role-tag">
-                    {currentUser.role === 'owner' ? 'Factory Owner' : 'Employee'}
+                    {currentUser.role === 'owner' ? '廠區負責人' : '員工'}
                   </span>
                   <button
                     type="button"
@@ -63,7 +82,7 @@ export function AppShell({
                       void logout();
                     }}
                   >
-                    Sign out
+                    登出
                   </button>
                 </div>
               ) : (
@@ -76,7 +95,7 @@ export function AppShell({
                       onGoToLogin();
                     }}
                   >
-                    Sign in
+                    登入
                   </a>
                   <a
                     href="#/register"
@@ -86,7 +105,7 @@ export function AppShell({
                       onGoToRegister();
                     }}
                   >
-                    Create account
+                    建立帳戶
                   </a>
                 </div>
               )}

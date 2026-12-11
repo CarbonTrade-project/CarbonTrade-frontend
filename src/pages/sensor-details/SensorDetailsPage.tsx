@@ -36,7 +36,7 @@ export function SensorDetailsPage({
   const sensorsHref = toHashPath({ page: 'sensor-list', factoryId });
 
   const backToSensorsLink = {
-    label: 'Back to sensor list',
+    label: '返回感測器列表',
     href: sensorsHref,
     onClick: onBackToSensors,
   };
@@ -54,7 +54,7 @@ export function SensorDetailsPage({
       onBackToSensors();
     } catch (err) {
       setDeleteError(
-        err instanceof Error ? err.message : 'Unable to delete sensor.',
+        err instanceof Error ? err.message : '無法刪除感測器。',
       );
       setDeleting(false);
     }
@@ -63,7 +63,7 @@ export function SensorDetailsPage({
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading sensor details…" />
+        <LoadingMessage label="正在載入感測器資訊…" />
       </section>
     );
   }
@@ -80,7 +80,7 @@ export function SensorDetailsPage({
   }
 
   if (queryState.status === 'not-found') {
-    const isMissingFactory = queryState.message.startsWith('Factory ');
+    const isMissingFactory = queryState.message.startsWith('找不到工廠');
     return (
       <section className="page-section">
         <NotFoundMessage
@@ -88,7 +88,7 @@ export function SensorDetailsPage({
           backLink={
             isMissingFactory
               ? {
-                  label: 'Back to factory list',
+                  label: '返回工廠列表',
                   href: '#/',
                   onClick: onBackToFactories,
                 }
@@ -102,7 +102,7 @@ export function SensorDetailsPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="No sensor details available." />
+        <EmptyMessage title="目前沒有感測器資訊。" />
       </section>
     );
   }
@@ -120,14 +120,14 @@ export function SensorDetailsPage({
             onBackToSensors();
           }}
         >
-          ← Back to {factory.name} sensors
+          ← 返回{factory.name}的感測器列表
         </a>
       </div>
 
       <header className="page-header page-header-with-actions">
         <div>
           <p className="meta-label">
-            Sensor details — {factory.name} ({factory.id})
+            感測器資訊 — {factory.name}（{factory.id}）
           </p>
           <h1 id="sensor-details-heading" className="page-title numeric">
             {sensor.id}
@@ -144,7 +144,7 @@ export function SensorDetailsPage({
                 setIsEditing(true);
               }}
             >
-              Edit sensor
+              編輯感測器
             </button>
             {confirmingDelete ? (
               <>
@@ -154,7 +154,7 @@ export function SensorDetailsPage({
                   disabled={deleting}
                   onClick={() => void handleConfirmDelete()}
                 >
-                  {deleting ? 'Deleting…' : 'Confirm delete'}
+                  {deleting ? '刪除中…' : '確認刪除'}
                 </button>
                 <button
                   type="button"
@@ -162,7 +162,7 @@ export function SensorDetailsPage({
                   disabled={deleting}
                   onClick={() => setConfirmingDelete(false)}
                 >
-                  Cancel
+                  取消
                 </button>
               </>
             ) : (
@@ -171,7 +171,7 @@ export function SensorDetailsPage({
                 className="danger-button"
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete sensor
+                刪除感測器
               </button>
             )}
           </div>

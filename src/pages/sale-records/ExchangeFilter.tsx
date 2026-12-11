@@ -19,7 +19,7 @@ export function ExchangeFilter({
     <div className="filter-bar">
       <div className="filter-control">
         <label htmlFor="exchange-filter" className="meta-label">
-          Exchange
+          交易所
         </label>
         <select
           id="exchange-filter"
@@ -27,7 +27,7 @@ export function ExchangeFilter({
           value={selectedExchangeId}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">All exchanges</option>
+          <option value="">所有交易所</option>
           {options.map((exchange) => (
             <option key={exchange.id} value={exchange.id}>
               {exchange.name}
@@ -36,8 +36,7 @@ export function ExchangeFilter({
         </select>
       </div>
       <p className="filter-count numeric" aria-live="polite">
-        Showing {visibleCount} of {totalCount}{' '}
-        {totalCount === 1 ? 'record' : 'records'}
+        顯示 {visibleCount} / {totalCount} 筆
       </p>
     </div>
   );

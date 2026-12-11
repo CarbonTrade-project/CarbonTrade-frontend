@@ -28,7 +28,7 @@ export function AuthGate({
   if (isLoading) {
     return (
       <section className="page-section">
-        <LoadingMessage label="Checking session…" />
+        <LoadingMessage label="正在確認登入狀態…" />
       </section>
     );
   }
@@ -49,19 +49,17 @@ export function AuthGate({
               onBackToSales();
             }}
           >
-            ← Back to sale records
+            ← 返回交易紀錄
           </a>
         </div>
 
-        <div className="state-box auth-gate-box" role="region" aria-label="Sign in required">
-          <p className="meta-label">Restricted section — Factory {factoryId}</p>
+        <div className="state-box auth-gate-box" role="region" aria-label="需要登入">
+          <p className="meta-label">受限區域 — 工廠 {factoryId}</p>
           <h1 id="auth-gate-heading" className="auth-gate-title">
-            Sign in required to view {sectionLabel}
+            登入後才能查看{sectionLabel}
           </h1>
           <p className="state-description">
-            Sensor telemetry and employee contact records require a Factory Owner
-            or Employee account. Unauthenticated visitors can view basic carbon
-            trading records and exchange details.
+            感測器資料與員工聯絡資訊僅限廠區負責人或員工帳戶查看。未登入的訪客仍可查看碳交易紀錄與交易所資訊。
           </p>
           <div className="auth-gate-actions">
             <a
@@ -72,7 +70,7 @@ export function AuthGate({
                 onGoToLogin(returnTo);
               }}
             >
-              Sign in
+              登入
             </a>
             <a
               href={registerHref}
@@ -82,7 +80,7 @@ export function AuthGate({
                 onGoToRegister(returnTo);
               }}
             >
-              Create account
+              建立帳戶
             </a>
           </div>
         </div>
@@ -104,23 +102,21 @@ export function AuthGate({
               onBackToSales();
             }}
           >
-            ← Back to sale records
+            ← 返回交易紀錄
           </a>
         </div>
 
         <div
           className="state-box auth-gate-box"
           role="region"
-          aria-label="Access restricted"
+          aria-label="無權限存取"
         >
-          <p className="meta-label">Restricted section — Factory {factoryId}</p>
+          <p className="meta-label">受限區域 — 工廠 {factoryId}</p>
           <h1 id="auth-gate-heading" className="auth-gate-title">
-            Access restricted for {sectionLabel}
+            無權查看{sectionLabel}
           </h1>
           <p className="state-description">
-            Only the Factory Owner or Employees assigned to Factory {factoryId}{' '}
-            can view its {sectionLabel}. You can still view public carbon sale
-            records for this factory.
+            只有工廠 {factoryId} 的負責人或所屬員工可以查看{sectionLabel}。你仍可查看此工廠公開的碳交易紀錄。
           </p>
         </div>
       </section>

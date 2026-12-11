@@ -11,7 +11,10 @@ export interface AuthService {
   login(input: LoginInput): Promise<AuthUser>;
   register(input: RegisterInput): Promise<AuthUser>;
   logout(): Promise<void>;
-  listAvailableEmployeesForFactory(factoryId: string): Promise<readonly AuthUser[]>;
+  searchAvailableEmployeeForFactory(
+    factoryId: string,
+    query: string,
+  ): Promise<AuthUser | null>;
   addEmployeeToFactory(
     factoryId: string,
     employeeUserId: string,

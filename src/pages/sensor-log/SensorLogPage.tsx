@@ -1,4 +1,3 @@
-import { useState, type FormEvent } from 'react';
 import {
   EmptyMessage,
   LoadingMessage,
@@ -18,16 +17,6 @@ export interface SensorLogPageProps {
   readonly onBackToFactories: () => void;
 }
 
-function defaultTimestamp(): string {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  const hh = String(now.getHours()).padStart(2, '0');
-  const min = String(now.getMinutes()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
-}
-
 export function SensorLogPage({
   factoryId,
   sensorId,
@@ -37,20 +26,9 @@ export function SensorLogPage({
 }: SensorLogPageProps) {
   const {
     queryState,
-    canOperateLogs,
-    currentUserId,
-    currentUserName,
-    createLog,
-    updateLog,
-    createAnomaly,
-    updateAnomaly,
+    canUpdateAnomalies,
     confirmAnomalyResolution,
   } = useSensorLogController(factoryId, sensorId);
-
-  const [newTimestamp, setNewTimestamp] = useState(defaultTimestamp);
-  const [newLogText, setNewLogText] = useState('');
-  const [logError, setLogError] = useState<string | null>(null);
-  const [submittingLog, setSubmittingLog] = useState(false);
 
   const detailsHref = toHashPath({
     page: 'sensor-details',
@@ -60,46 +38,15 @@ export function SensorLogPage({
   const sensorsHref = toHashPath({ page: 'sensor-list', factoryId });
 
   const backToDetailsLink = {
-    label: 'Back to sensor details',
+    label: '返回感測器資訊',
     href: detailsHref,
     onClick: onBackToSensorDetails,
   };
 
-  async function handleAddLog(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmedTimestamp = newTimestamp.trim();
-    const trimmedText = newLogText.trim();
-    if (!trimmedTimestamp) {
-      setLogError('Log timestamp is required.');
-      return;
-    }
-    if (!trimmedText) {
-      setLogError('Log text is required.');
-      return;
-    }
-
-    setSubmittingLog(true);
-    setLogError(null);
-    try {
-      await createLog({
-        timestamp: trimmedTimestamp,
-        text: trimmedText,
-      });
-      setNewLogText('');
-      setNewTimestamp(defaultTimestamp());
-    } catch (err) {
-      setLogError(
-        err instanceof Error ? err.message : 'Unable to add sensor log entry.',
-      );
-    } finally {
-      setSubmittingLog(false);
-    }
-  }
-
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading sensor log…" />
+        <LoadingMessage label="正在載入感測器日誌…" />
       </section>
     );
   }
@@ -116,7 +63,7 @@ export function SensorLogPage({
   }
 
   if (queryState.status === 'not-found') {
-    const isMissingFactory = queryState.message.startsWith('Factory ');
+    const isMissingFactory = queryState.message.startsWith('找不到工廠');
     return (
       <section className="page-section">
         <NotFoundMessage
@@ -124,12 +71,12 @@ export function SensorLogPage({
           backLink={
             isMissingFactory
               ? {
-                  label: 'Back to factory list',
+                  label: '返回工廠列表',
                   href: '#/',
                   onClick: onBackToFactories,
                 }
               : {
-                  label: 'Back to sensor list',
+                  label: '返回感測器列表',
                   href: sensorsHref,
                   onClick: onBackToSensors,
                 }
@@ -142,12 +89,12 @@ export function SensorLogPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="This sensor log is empty." />
+        <EmptyMessage title="目前沒有感測器日誌。" />
       </section>
     );
   }
 
-  const { factory, sensor, entries, anomalies, employees } = queryState.data;
+  const { factory, sensor, entries, anomalies } = queryState.data;
 
   return (
     <section className="page-section" aria-labelledby="sensor-log-heading">
@@ -160,93 +107,34 @@ export function SensorLogPage({
             onBackToSensorDetails();
           }}
         >
-          ← Back to sensor {sensor.id} details
+          ← 返回感測器 {sensor.id} 資訊
         </a>
       </div>
 
       <header className="page-header">
         <p className="meta-label">
-          Sensor log — {factory.name} ({factory.id}) / {sensor.manufacturer}{' '}
+          感測器日誌 — {factory.name}（{factory.id}）／{sensor.manufacturer}{' '}
           {sensor.model}
         </p>
         <h1 id="sensor-log-heading" className="page-title numeric">
-          {sensor.id} Log
+          {sensor.id} 日誌
         </h1>
       </header>
 
-      {canOperateLogs ? (
-        <form
-          className="inline-form-panel"
-          onSubmit={handleAddLog}
-          aria-label="Add sensor log entry"
-        >
-          <h2 className="form-panel-title">Add log entry</h2>
-          <div className="form-grid">
-            <div className="form-field">
-              <label htmlFor="log-timestamp-input" className="field-label">
-                Timestamp
-              </label>
-              <input
-                id="log-timestamp-input"
-                type="text"
-                className="text-input numeric"
-                value={newTimestamp}
-                onChange={(e) => setNewTimestamp(e.target.value)}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="log-text-input" className="field-label">
-                Log entry
-              </label>
-              <input
-                id="log-text-input"
-                type="text"
-                className="text-input"
-                placeholder="Enter inspection or telemetry observation"
-                value={newLogText}
-                onChange={(e) => setNewLogText(e.target.value)}
-              />
-            </div>
-          </div>
-          {logError ? (
-            <p className="inline-error" role="alert">
-              {logError}
-            </p>
-          ) : null}
-          <div className="form-actions">
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={submittingLog}
-            >
-              {submittingLog ? 'Saving…' : 'Add log entry'}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
       {entries.length === 0 ? (
         <EmptyMessage
-          title="Sensor log is empty"
-          description={`No log entries have been recorded for sensor ${sensor.id}.`}
+          title="目前沒有日誌紀錄"
+          description={`感測器 ${sensor.id} 尚無日誌紀錄。`}
         />
       ) : (
         <SensorLogTable
           entries={entries}
-          canEdit={canOperateLogs}
-          onUpdateLog={updateLog}
         />
       )}
 
       <AnomalyPanel
         anomalies={anomalies}
-        logEntries={entries}
-        employees={employees}
-        currentUserId={currentUserId}
-        currentUserName={currentUserName}
-        canOperate={canOperateLogs}
-        onCreateAnomaly={createAnomaly}
-        onUpdateAnomaly={updateAnomaly}
+        canOperate={canUpdateAnomalies}
         onConfirmResolution={confirmAnomalyResolution}
       />
     </section>

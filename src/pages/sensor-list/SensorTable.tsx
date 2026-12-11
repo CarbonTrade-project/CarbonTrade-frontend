@@ -14,13 +14,13 @@ export function SensorTable({
 }: SensorTableProps) {
   return (
     <div className="table-wrap">
-      <table className="data-table" aria-label="Sensors">
+      <table className="data-table" aria-label="感測器列表">
         <thead>
           <tr>
-            <th scope="col">Sensor ID</th>
-            <th scope="col">Manufacturer</th>
-            <th scope="col">Model</th>
-            <th scope="col">Measurement range</th>
+            <th scope="col">感測器編號</th>
+            <th scope="col">廠牌</th>
+            <th scope="col">型號</th>
+            <th scope="col">資料範圍</th>
           </tr>
         </thead>
         <tbody>

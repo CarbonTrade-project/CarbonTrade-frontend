@@ -60,7 +60,7 @@ export function useSensorListController(
       if (!factory) {
         return {
           status: 'not-found',
-          message: `Factory "${factoryId}" does not exist.`,
+          message: `找不到工廠「${factoryId}」。`,
         };
       }
 
@@ -75,7 +75,7 @@ export function useSensorListController(
     async (input: CreateSensorInput): Promise<void> => {
       if (!canManageSensors) {
         throw new Error(
-          'Only the Factory Owner of this factory can add sensors.',
+          '只有此工廠的負責人可以新增感測器。',
         );
       }
       await queryService.createSensor(factoryId, input);

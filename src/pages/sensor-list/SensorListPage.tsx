@@ -10,6 +10,8 @@ import { AddSensorForm } from './AddSensorForm';
 import { SensorIdFilter } from './SensorIdFilter';
 import { SensorTable } from './SensorTable';
 import { useSensorListController } from './useSensorListController';
+import { useState } from 'react';
+import { Pagination } from '../../components/Pagination';
 
 export interface SensorListPageProps {
   readonly factoryId: string;
@@ -24,6 +26,8 @@ export function SensorListPage({
   onSelectTab,
   onOpenSensor,
 }: SensorListPageProps) {
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const {
     queryState,
     sensorIdQuery,
@@ -34,7 +38,7 @@ export function SensorListPage({
   } = useSensorListController(factoryId);
 
   const backToFactoryList = {
-    label: 'Back to factory list',
+    label: '返回工廠列表',
     href: '#/',
     onClick: onBackToFactories,
   };
@@ -42,7 +46,7 @@ export function SensorListPage({
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="Loading sensors…" />
+        <LoadingMessage label="正在載入感測器…" />
       </section>
     );
   }
@@ -72,7 +76,7 @@ export function SensorListPage({
   if (queryState.status === 'empty') {
     return (
       <section className="page-section">
-        <EmptyMessage title="No sensors recorded for this factory." />
+        <EmptyMessage title="此工廠尚無感測器紀錄。" />
       </section>
     );
   }
@@ -80,7 +84,7 @@ export function SensorListPage({
   const { factory, sensors } = queryState.data;
 
   return (
-    <section className="page-section" aria-label="Factory sensors">
+    <section className="page-section" aria-label="工廠感測器">
       <FactoryHeaderTabs
         factory={factory}
         activeTab="sensors"
@@ -89,7 +93,7 @@ export function SensorListPage({
       />
 
       <div className="tab-panel">
-        <h2 className="section-heading">Sensors</h2>
+        <h2 className="section-heading">感測器</h2>
 
         {canManageSensors ? (
           <AddSensorForm onCreateSensor={createSensor} />
@@ -97,8 +101,8 @@ export function SensorListPage({
 
         {sensors.length === 0 ? (
           <EmptyMessage
-            title="No sensors"
-            description={`${factory.name} has no registered sensors.`}
+            title="尚無感測器"
+            description={`${factory.name} 尚未登記感測器。`}
           />
         ) : (
           <>
@@ -111,15 +115,18 @@ export function SensorListPage({
 
             {filteredSensors.length === 0 ? (
               <EmptyMessage
-                title="No matching sensors"
-                description={`No sensor ID at ${factory.name} matches "${sensorIdQuery}".`}
+                title="找不到符合條件的感測器"
+                description={`${factory.name} 沒有符合「${sensorIdQuery}」的感測器編號。`}
               />
             ) : (
-              <SensorTable
-                factoryId={factory.id}
-                sensors={filteredSensors}
-                onOpenSensor={onOpenSensor}
-              />
+              <>
+                <SensorTable
+                  factoryId={factory.id}
+                  sensors={filteredSensors.slice((Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize))) * pageSize)}
+                  onOpenSensor={onOpenSensor}
+                />
+                <Pagination currentPage={Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize)))} pageSize={pageSize} totalItems={filteredSensors.length} onPageChange={setPage} />
+              </>
             )}
           </>
         )}
