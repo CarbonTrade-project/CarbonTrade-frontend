@@ -11,6 +11,9 @@ export interface FactoryNavigationController {
   readonly route: AppRoute;
   navigate: (nextRoute: AppRoute) => void;
   goToFactoryList: () => void;
+  goToLogin: (returnTo?: string) => void;
+  goToRegister: (returnTo?: string) => void;
+  navigateToReturnPath: (returnTo?: string) => void;
   selectFactory: (factoryId: string) => void;
   openFactoryTab: (factoryId: string, tab: FactoryTab) => void;
   openExchangeDetails: (factoryId: string, exchangeId: string) => void;
@@ -45,6 +48,37 @@ export function useFactoryNavigation(): FactoryNavigationController {
   const goToFactoryList = useCallback(() => {
     navigate({ page: 'factory-list' });
   }, [navigate]);
+
+  const goToLogin = useCallback(
+    (returnTo?: string) => {
+      navigate(returnTo ? { page: 'login', returnTo } : { page: 'login' });
+    },
+    [navigate],
+  );
+
+  const goToRegister = useCallback(
+    (returnTo?: string) => {
+      navigate(
+        returnTo ? { page: 'register', returnTo } : { page: 'register' },
+      );
+    },
+    [navigate],
+  );
+
+  const navigateToReturnPath = useCallback(
+    (returnTo?: string) => {
+      if (returnTo && returnTo.startsWith('#/')) {
+        navigate(parseHashRoute(returnTo));
+        return;
+      }
+      if (returnTo && returnTo.startsWith('/')) {
+        navigate(parseHashRoute(`#${returnTo}`));
+        return;
+      }
+      navigate({ page: 'factory-list' });
+    },
+    [navigate],
+  );
 
   const selectFactory = useCallback(
     (factoryId: string) => {
@@ -85,6 +119,9 @@ export function useFactoryNavigation(): FactoryNavigationController {
     route,
     navigate,
     goToFactoryList,
+    goToLogin,
+    goToRegister,
+    navigateToReturnPath,
     selectFactory,
     openFactoryTab,
     openExchangeDetails,

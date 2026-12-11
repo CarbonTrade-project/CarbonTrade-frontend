@@ -1,0 +1,281 @@
+import type { AuthService } from './authInterface';
+import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
+import {
+  defaultEmployeeMembershipStore,
+  type EmployeeMembershipStore,
+} from './membershipStore';
+import type { EmployeeRecord } from './types';
+
+interface StoredAccount extends AuthUser {
+  readonly password: string;
+}
+
+export interface SampleAuthServiceOptions {
+  readonly initialUser?: AuthUser | null;
+  readonly membershipStore?: EmployeeMembershipStore;
+  readonly persistSession?: boolean;
+  readonly storageKey?: string;
+}
+
+const DEFAULT_STORAGE_KEY = 'carbontrade.sample.auth.user';
+
+const SEED_ACCOUNTS: readonly StoredAccount[] = [
+  {
+    id: 'USR-OWNER-1',
+    username: 'owner1',
+    displayName: 'Lin Mei-Hua (Owner)',
+    password: 'demo123',
+    role: 'owner',
+    ownedFactoryIds: ['F-101'],
+  },
+  {
+    id: 'USR-OWNER-2',
+    username: 'owner2',
+    displayName: 'Wang Chih-Hao (Owner)',
+    password: 'demo123',
+    role: 'owner',
+    ownedFactoryIds: ['F-102'],
+  },
+  {
+    id: 'USR-EMP-1',
+    username: 'emp1',
+    displayName: 'Kao Ming-Che',
+    password: 'demo123',
+    role: 'employee',
+    ownedFactoryIds: [],
+    jobTitle: 'Emissions Monitoring Technician',
+    telephone: '02-2718-4520',
+  },
+  {
+    id: 'USR-EMP-2',
+    username: 'emp2',
+    displayName: 'Hsu Ya-Ting',
+    password: 'demo123',
+    role: 'employee',
+    ownedFactoryIds: [],
+    jobTitle: 'Sensor Calibration Specialist',
+    telephone: '04-2359-7290',
+  },
+];
+
+function toPublicUser(account: StoredAccount): AuthUser {
+  return {
+    id: account.id,
+    username: account.username,
+    displayName: account.displayName,
+    role: account.role,
+    ownedFactoryIds: [...account.ownedFactoryIds],
+    jobTitle: account.jobTitle,
+    telephone: account.telephone,
+  };
+}
+
+function readStoredUsername(storageKey: string): string | null {
+  try {
+    return window.sessionStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredUsername(storageKey: string, username: string | null): void {
+  try {
+    if (username === null) {
+      window.sessionStorage.removeItem(storageKey);
+    } else {
+      window.sessionStorage.setItem(storageKey, username);
+    }
+  } catch {
+    // Ignore storage failures in restricted environments.
+  }
+}
+
+export function createSampleAuthService(
+  options: SampleAuthServiceOptions = {},
+): AuthService {
+  const {
+    initialUser = null,
+    membershipStore = defaultEmployeeMembershipStore,
+    persistSession = false,
+    storageKey = DEFAULT_STORAGE_KEY,
+  } = options;
+
+  const accounts: StoredAccount[] = SEED_ACCOUNTS.map((item) => ({ ...item }));
+  let nextAccountSeq = accounts.length + 1;
+
+  let currentUser: AuthUser | null = initialUser;
+
+  if (currentUser === null && persistSession) {
+    const savedUsername = readStoredUsername(storageKey);
+    if (savedUsername) {
+      const matched = accounts.find(
+        (account) => account.username.toLowerCase() === savedUsername.toLowerCase(),
+      );
+      if (matched) {
+        currentUser = toPublicUser(matched);
+      }
+    }
+  }
+
+  function setSessionUser(user: AuthUser | null): void {
+    currentUser = user;
+    if (persistSession) {
+      writeStoredUsername(storageKey, user ? user.username : null);
+    }
+  }
+
+  return {
+    async getCurrentUser(): Promise<AuthUser | null> {
+      return currentUser ? { ...currentUser } : null;
+    },
+
+    async login(input: LoginInput): Promise<AuthUser> {
+      const username = input.username.trim();
+      const password = input.password;
+
+      if (username.length === 0 || password.length === 0) {
+        throw new Error('Username and password are required.');
+      }
+
+      const matched = accounts.find(
+        (account) => account.username.toLowerCase() === username.toLowerCase(),
+      );
+
+      if (!matched || matched.password !== password) {
+        throw new Error('Invalid username or password.');
+      }
+
+      const user = toPublicUser(matched);
+      setSessionUser(user);
+      return user;
+    },
+
+    async register(input: RegisterInput): Promise<AuthUser> {
+      const username = input.username.trim();
+      const displayName = input.displayName.trim();
+      const password = input.password;
+
+      if (username.length < 3) {
+        throw new Error('Username must be at least 3 characters.');
+      }
+      if (displayName.length === 0) {
+        throw new Error('Display name is required.');
+      }
+      if (password.length < 6) {
+        throw new Error('Password must be at least 6 characters.');
+      }
+
+      const duplicate = accounts.some(
+        (account) => account.username.toLowerCase() === username.toLowerCase(),
+      );
+      if (duplicate) {
+        throw new Error(`Username "${username}" is already taken.`);
+      }
+
+      if (input.role === 'owner') {
+        const ownedFactoryId = input.ownedFactoryId?.trim() ?? '';
+        if (ownedFactoryId.length === 0) {
+          throw new Error('Please select a factory for the Factory Owner account.');
+        }
+
+        const created: StoredAccount = {
+          id: `USR-OWNER-${nextAccountSeq++}`,
+          username,
+          displayName,
+          password,
+          role: 'owner',
+          ownedFactoryIds: [ownedFactoryId],
+        };
+        accounts.push(created);
+        const user = toPublicUser(created);
+        setSessionUser(user);
+        return user;
+      }
+
+      const jobTitle = input.jobTitle?.trim() ?? '';
+      const telephone = input.telephone?.trim() ?? '';
+      if (jobTitle.length === 0) {
+        throw new Error('Job title is required for an Employee account.');
+      }
+      if (telephone.length === 0) {
+        throw new Error('Telephone number is required for an Employee account.');
+      }
+
+      const created: StoredAccount = {
+        id: `USR-EMP-${nextAccountSeq++}`,
+        username,
+        displayName,
+        password,
+        role: 'employee',
+        ownedFactoryIds: [],
+        jobTitle,
+        telephone,
+      };
+      accounts.push(created);
+      const user = toPublicUser(created);
+      setSessionUser(user);
+      return user;
+    },
+
+    async logout(): Promise<void> {
+      setSessionUser(null);
+    },
+
+    async listAvailableEmployeesForFactory(
+      factoryId: string,
+    ): Promise<readonly AuthUser[]> {
+      return accounts
+        .filter(
+          (account) =>
+            account.role === 'employee' &&
+            !membershipStore.hasEmployee(factoryId, account.id),
+        )
+        .map(toPublicUser);
+    },
+
+    async addEmployeeToFactory(
+      factoryId: string,
+      employeeUserId: string,
+    ): Promise<EmployeeRecord> {
+      if (!currentUser) {
+        throw new Error('You must sign in to manage factory employees.');
+      }
+      if (
+        currentUser.role !== 'owner' ||
+        !currentUser.ownedFactoryIds.includes(factoryId)
+      ) {
+        throw new Error(
+          'Only the Factory Owner of this factory can add employees.',
+        );
+      }
+
+      const targetAccount = accounts.find(
+        (account) =>
+          account.id === employeeUserId && account.role === 'employee',
+      );
+      if (!targetAccount) {
+        throw new Error('Selected employee account does not exist.');
+      }
+
+      if (membershipStore.hasEmployee(factoryId, targetAccount.id)) {
+        throw new Error(
+          `${targetAccount.displayName} is already assigned to this factory.`,
+        );
+      }
+
+      const record: EmployeeRecord = {
+        id: targetAccount.id,
+        factoryId,
+        name: targetAccount.displayName,
+        jobTitle: targetAccount.jobTitle ?? 'Factory Employee',
+        telephone: targetAccount.telephone ?? '—',
+      };
+      membershipStore.addEmployee(record);
+      return record;
+    },
+  };
+}
+
+export const defaultSampleAuthService: AuthService = createSampleAuthService({
+  persistSession: true,
+});

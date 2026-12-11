@@ -1,18 +1,24 @@
 import { useMemo } from 'react';
+import { createConfiguredFactoryQueryService } from './api/apiFactoryQueryService';
 import { AppShell } from './components/AppShell';
+import { AuthGate } from './components/AuthGate';
 import { NotFoundMessage } from './components/QueryStateView';
+import { toHashPath } from './controller/navigation';
 import { useFactoryNavigation } from './controller/useFactoryNavigation';
+import { AuthProvider } from './model/AuthContext';
+import type { AuthService } from './model/authInterface';
 import { QueryServiceProvider } from './model/QueryContext';
 import type { FactoryQueryService } from './model/queryInterface';
+import { defaultSampleAuthService } from './model/sampleAuthService';
 import {
   createFailingQueryService,
-  createSampleQueryService,
-  defaultSampleQueryService,
   SECONDARY_SAMPLE_DATASET,
 } from './model/sampleDataSource';
 import { EmployeeListPage } from './pages/employee-list/EmployeeListPage';
 import { ExchangeDetailsPage } from './pages/exchange-details/ExchangeDetailsPage';
 import { FactoryListPage } from './pages/factory-list/FactoryListPage';
+import { LoginPage } from './pages/login/LoginPage';
+import { RegisterPage } from './pages/register/RegisterPage';
 import { SaleRecordsPage } from './pages/sale-records/SaleRecordsPage';
 import { SensorDetailsPage } from './pages/sensor-details/SensorDetailsPage';
 import { SensorListPage } from './pages/sensor-list/SensorListPage';
@@ -20,6 +26,7 @@ import { SensorLogPage } from './pages/sensor-log/SensorLogPage';
 
 export interface AppProps {
   readonly queryService?: FactoryQueryService;
+  readonly authService?: AuthService;
 }
 
 function resolveDefaultQueryService(): FactoryQueryService {
@@ -27,8 +34,10 @@ function resolveDefaultQueryService(): FactoryQueryService {
   const datasetParam = params.get('dataset');
 
   if (datasetParam === 'secondary') {
-    return createSampleQueryService(SECONDARY_SAMPLE_DATASET, {
-      sourceLabel: 'Sample data — Dataset B (read-only)',
+    return createConfiguredFactoryQueryService({
+      mode: 'mock',
+      mockDataset: SECONDARY_SAMPLE_DATASET,
+      sourceLabel: 'Sample data — Dataset B (Mock API)',
     });
   }
 
@@ -36,7 +45,7 @@ function resolveDefaultQueryService(): FactoryQueryService {
     return createFailingQueryService();
   }
 
-  return defaultSampleQueryService;
+  return createConfiguredFactoryQueryService();
 }
 
 function AppContent() {
@@ -44,9 +53,31 @@ function AppContent() {
   const { route } = nav;
 
   return (
-    <AppShell onGoHome={nav.goToFactoryList}>
+    <AppShell
+      onGoHome={nav.goToFactoryList}
+      onGoToLogin={() => nav.goToLogin()}
+      onGoToRegister={() => nav.goToRegister()}
+    >
       {route.page === 'factory-list' && (
         <FactoryListPage onSelectFactory={nav.selectFactory} />
+      )}
+
+      {route.page === 'login' && (
+        <LoginPage
+          returnTo={route.returnTo}
+          onLoginSuccess={() => nav.navigateToReturnPath(route.returnTo)}
+          onGoToRegister={(returnTo) => nav.goToRegister(returnTo)}
+          onBackToFactories={nav.goToFactoryList}
+        />
+      )}
+
+      {route.page === 'register' && (
+        <RegisterPage
+          returnTo={route.returnTo}
+          onRegisterSuccess={() => nav.navigateToReturnPath(route.returnTo)}
+          onGoToLogin={(returnTo) => nav.goToLogin(returnTo)}
+          onBackToFactories={nav.goToFactoryList}
+        />
       )}
 
       {route.page === 'sale-records' && (
@@ -69,44 +100,84 @@ function AppContent() {
       )}
 
       {route.page === 'sensor-list' && (
-        <SensorListPage
+        <AuthGate
           factoryId={route.factoryId}
-          onBackToFactories={nav.goToFactoryList}
-          onSelectTab={(tab) => nav.openFactoryTab(route.factoryId, tab)}
-          onOpenSensor={(sensorId) =>
-            nav.openSensorDetails(route.factoryId, sensorId)
-          }
-        />
+          sectionLabel="sensor records"
+          returnTo={toHashPath(route)}
+          onGoToLogin={nav.goToLogin}
+          onGoToRegister={nav.goToRegister}
+          onBackToSales={() => nav.selectFactory(route.factoryId)}
+        >
+          <SensorListPage
+            factoryId={route.factoryId}
+            onBackToFactories={nav.goToFactoryList}
+            onSelectTab={(tab) => nav.openFactoryTab(route.factoryId, tab)}
+            onOpenSensor={(sensorId) =>
+              nav.openSensorDetails(route.factoryId, sensorId)
+            }
+          />
+        </AuthGate>
       )}
 
       {route.page === 'sensor-details' && (
-        <SensorDetailsPage
+        <AuthGate
           factoryId={route.factoryId}
-          sensorId={route.sensorId}
-          onBackToSensors={() => nav.openFactoryTab(route.factoryId, 'sensors')}
-          onBackToFactories={nav.goToFactoryList}
-          onOpenLog={() => nav.openSensorLog(route.factoryId, route.sensorId)}
-        />
+          sectionLabel="sensor details"
+          returnTo={toHashPath(route)}
+          onGoToLogin={nav.goToLogin}
+          onGoToRegister={nav.goToRegister}
+          onBackToSales={() => nav.selectFactory(route.factoryId)}
+        >
+          <SensorDetailsPage
+            factoryId={route.factoryId}
+            sensorId={route.sensorId}
+            onBackToSensors={() =>
+              nav.openFactoryTab(route.factoryId, 'sensors')
+            }
+            onBackToFactories={nav.goToFactoryList}
+            onOpenLog={() => nav.openSensorLog(route.factoryId, route.sensorId)}
+          />
+        </AuthGate>
       )}
 
       {route.page === 'sensor-log' && (
-        <SensorLogPage
+        <AuthGate
           factoryId={route.factoryId}
-          sensorId={route.sensorId}
-          onBackToSensorDetails={() =>
-            nav.openSensorDetails(route.factoryId, route.sensorId)
-          }
-          onBackToSensors={() => nav.openFactoryTab(route.factoryId, 'sensors')}
-          onBackToFactories={nav.goToFactoryList}
-        />
+          sectionLabel="sensor logs"
+          returnTo={toHashPath(route)}
+          onGoToLogin={nav.goToLogin}
+          onGoToRegister={nav.goToRegister}
+          onBackToSales={() => nav.selectFactory(route.factoryId)}
+        >
+          <SensorLogPage
+            factoryId={route.factoryId}
+            sensorId={route.sensorId}
+            onBackToSensorDetails={() =>
+              nav.openSensorDetails(route.factoryId, route.sensorId)
+            }
+            onBackToSensors={() =>
+              nav.openFactoryTab(route.factoryId, 'sensors')
+            }
+            onBackToFactories={nav.goToFactoryList}
+          />
+        </AuthGate>
       )}
 
       {route.page === 'employee-list' && (
-        <EmployeeListPage
+        <AuthGate
           factoryId={route.factoryId}
-          onBackToFactories={nav.goToFactoryList}
-          onSelectTab={(tab) => nav.openFactoryTab(route.factoryId, tab)}
-        />
+          sectionLabel="employee records"
+          returnTo={toHashPath(route)}
+          onGoToLogin={nav.goToLogin}
+          onGoToRegister={nav.goToRegister}
+          onBackToSales={() => nav.selectFactory(route.factoryId)}
+        >
+          <EmployeeListPage
+            factoryId={route.factoryId}
+            onBackToFactories={nav.goToFactoryList}
+            onSelectTab={(tab) => nav.openFactoryTab(route.factoryId, tab)}
+          />
+        </AuthGate>
       )}
 
       {route.page === 'not-found' && (
@@ -125,15 +196,18 @@ function AppContent() {
   );
 }
 
-export function App({ queryService }: AppProps) {
+export function App({ queryService, authService }: AppProps) {
   const activeService = useMemo(
     () => queryService ?? resolveDefaultQueryService(),
     [queryService],
   );
+  const activeAuthService = authService ?? defaultSampleAuthService;
 
   return (
     <QueryServiceProvider service={activeService}>
-      <AppContent />
+      <AuthProvider service={activeAuthService}>
+        <AppContent />
+      </AuthProvider>
     </QueryServiceProvider>
   );
 }

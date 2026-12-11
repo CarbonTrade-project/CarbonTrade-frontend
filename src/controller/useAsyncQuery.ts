@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getApiErrorMessage } from '../api/apiError';
 import type { FactoryQueryService } from '../model/queryInterface';
 import type { QueryState } from '../model/types';
 
@@ -44,10 +45,7 @@ export function useAsyncQuery<T>(
         if (cancelled || currentRequestId !== requestIdRef.current) {
           return;
         }
-        const message =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : 'Unable to read data from the query source.';
+        const message = getApiErrorMessage(error);
         setResolved({
           service,
           key: queryKey,

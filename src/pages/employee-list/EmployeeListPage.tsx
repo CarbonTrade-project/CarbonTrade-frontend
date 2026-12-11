@@ -6,6 +6,7 @@ import {
   ReadErrorMessage,
 } from '../../components/QueryStateView';
 import type { FactoryTab } from '../../controller/navigation';
+import { AddEmployeeForm } from './AddEmployeeForm';
 import { EmployeeTable } from './EmployeeTable';
 import { useEmployeeListController } from './useEmployeeListController';
 
@@ -20,7 +21,8 @@ export function EmployeeListPage({
   onBackToFactories,
   onSelectTab,
 }: EmployeeListPageProps) {
-  const queryState = useEmployeeListController(factoryId);
+  const { queryState, canManageEmployees, addEmployee } =
+    useEmployeeListController(factoryId);
 
   const backToFactoryList = {
     label: 'Back to factory list',
@@ -66,7 +68,7 @@ export function EmployeeListPage({
     );
   }
 
-  const { factory, employees } = queryState.data;
+  const { factory, employees, availableEmployees } = queryState.data;
 
   return (
     <section className="page-section" aria-label="Factory employees">
@@ -79,6 +81,14 @@ export function EmployeeListPage({
 
       <div className="tab-panel">
         <h2 className="section-heading">Employees</h2>
+
+        {canManageEmployees && (
+          <AddEmployeeForm
+            factoryName={factory.name}
+            availableEmployees={availableEmployees}
+            onAddEmployee={addEmployee}
+          />
+        )}
 
         {employees.length === 0 ? (
           <EmptyMessage

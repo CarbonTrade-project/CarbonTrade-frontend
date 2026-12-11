@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import type { FactoryQueryService } from './model/queryInterface';
+import { createSampleAuthService } from './model/sampleAuthService';
 import {
   createFailingQueryService,
   createSampleQueryService,
@@ -11,6 +12,18 @@ import {
   SECONDARY_SAMPLE_DATASET,
 } from './model/sampleDataSource';
 import type { FactorySummary, SaleRecord } from './model/types';
+
+function createSignedInAuthService() {
+  return createSampleAuthService({
+    initialUser: {
+      id: 'USR-OWNER-1',
+      username: 'owner1',
+      displayName: 'Lin Mei-Hua (Owner)',
+      role: 'owner',
+      ownedFactoryIds: ['F-101'],
+    },
+  });
+}
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void;
@@ -121,7 +134,12 @@ describe('CarbonTrade Factory Query UI', () => {
 
   it('handles a factory with no sale records while still allowing sensors and employees tabs', async () => {
     const user = userEvent.setup();
-    render(<App queryService={defaultSampleQueryService} />);
+    render(
+      <App
+        queryService={defaultSampleQueryService}
+        authService={createSignedInAuthService()}
+      />,
+    );
 
     await user.click(await screen.findByRole('link', { name: 'Tainan Solar Annex' }));
 
@@ -139,7 +157,12 @@ describe('CarbonTrade Factory Query UI', () => {
 
   it('connects sensor list, sensor details, and sensor log including empty log state', async () => {
     const user = userEvent.setup();
-    render(<App queryService={defaultSampleQueryService} />);
+    render(
+      <App
+        queryService={defaultSampleQueryService}
+        authService={createSignedInAuthService()}
+      />,
+    );
 
     await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
     await user.click(await screen.findByRole('link', { name: 'Sensors' }));
@@ -179,7 +202,12 @@ describe('CarbonTrade Factory Query UI', () => {
 
   it('keeps the selected factory across tabs and updates employees when changing factory', async () => {
     const user = userEvent.setup();
-    render(<App queryService={defaultSampleQueryService} />);
+    render(
+      <App
+        queryService={defaultSampleQueryService}
+        authService={createSignedInAuthService()}
+      />,
+    );
 
     await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
     await user.click(await screen.findByRole('link', { name: 'Employees' }));
@@ -305,7 +333,12 @@ describe('CarbonTrade Factory Query UI', () => {
   it('shows a record-not-found message and back link for invalid factory, exchange, and sensor IDs', async () => {
     const user = userEvent.setup();
     window.location.hash = '#/factories/INVALID-FACTORY/sales';
-    render(<App queryService={defaultSampleQueryService} />);
+    render(
+      <App
+        queryService={defaultSampleQueryService}
+        authService={createSignedInAuthService()}
+      />,
+    );
 
     expect(await screen.findByText('Record not found')).toBeInTheDocument();
     expect(

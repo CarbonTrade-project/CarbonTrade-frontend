@@ -2,6 +2,8 @@ export type FactoryTab = 'sales' | 'sensors' | 'employees';
 
 export type AppRoute =
   | { readonly page: 'factory-list' }
+  | { readonly page: 'login'; readonly returnTo?: string }
+  | { readonly page: 'register'; readonly returnTo?: string }
   | { readonly page: 'sale-records'; readonly factoryId: string }
   | {
       readonly page: 'exchange-details';
@@ -32,10 +34,21 @@ function decodeSegment(segment: string): string {
 
 export function parseHashRoute(rawHash: string): AppRoute {
   const withoutHash = rawHash.startsWith('#') ? rawHash.slice(1) : rawHash;
-  const pathOnly = withoutHash.split('?')[0].trim();
+  const [rawPath, rawQuery = ''] = withoutHash.split('?');
+  const pathOnly = rawPath.trim();
+  const queryParams = new URLSearchParams(rawQuery);
+  const returnTo = queryParams.get('returnTo') ?? undefined;
 
   if (pathOnly === '' || pathOnly === '/') {
     return { page: 'factory-list' };
+  }
+
+  if (pathOnly === '/login') {
+    return returnTo ? { page: 'login', returnTo } : { page: 'login' };
+  }
+
+  if (pathOnly === '/register') {
+    return returnTo ? { page: 'register', returnTo } : { page: 'register' };
   }
 
   const segments = pathOnly.split('/').filter((part) => part.length > 0);
@@ -87,6 +100,14 @@ export function toHashPath(route: AppRoute): string {
   switch (route.page) {
     case 'factory-list':
       return '#/';
+    case 'login':
+      return route.returnTo
+        ? `#/login?returnTo=${encodeURIComponent(route.returnTo)}`
+        : '#/login';
+    case 'register':
+      return route.returnTo
+        ? `#/register?returnTo=${encodeURIComponent(route.returnTo)}`
+        : '#/register';
     case 'sale-records':
       return `#/factories/${encodeURIComponent(route.factoryId)}/sales`;
     case 'exchange-details':

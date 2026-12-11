@@ -1,0 +1,268 @@
+# CarbonTrade Front-End API Contract
+
+This document defines the HTTP API contract expected by `carbon-frontend`.
+All endpoint paths are centralized in `src/api/apiRoutes.ts`, all DTO definitions live in `src/api/apiDtos.ts`, and all error normalization lives in `src/api/apiError.ts`.
+
+---
+
+## 1. General Conventions
+
+- **Base URL**: Configured via `VITE_API_BASE_URL` (e.g., `http://127.0.0.1:8000`).
+- **Route Prefix**: `/api/v1` (all paths are defined in `src/api/apiRoutes.ts`).
+- **Headers**:
+  - Request: `Accept: application/json` (and `Content-Type: application/json` for requests with bodies)
+  - Response: `Content-Type: application/json; charset=utf-8`
+- **Field Naming**: `snake_case` JSON properties.
+- **Carbon Balance Semantics**: `carbon_balance` MUST return the exact remaining carbon allowance stored in the factory record. The front end displays this value as-is and does not calculate or deduct sales from it.
+- **List Envelope**: Collection endpoints return `{ "items": [...] }`.
+
+---
+
+## 2. Standard Error Envelope & HTTP Status Codes
+
+Non-2xx responses SHOULD return a JSON error body matching:
+
+```json
+{
+  "code": "NOT_FOUND",
+  "message": "Factory \"F-999\" does not exist.",
+  "details": {}
+}
+```
+
+| HTTP Status | Client Error Code (`ApiError.code`) | Front-End Behavior |
+|---|---|---|
+| `200` | — | Success; response payload mapped to domain models. |
+| `400` / `422` | `BAD_REQUEST` | Displays read failure message with server `message`. |
+| `401` | `UNAUTHORIZED` | Displays authentication required message. |
+| `403` | `FORBIDDEN` | Displays permission denied message. |
+| `404` | `NOT_FOUND` | Single-record lookups resolve to `null` and show "Record not found" with a back link. |
+| `500`–`599` | `SERVER_ERROR` | Displays read failure alert (`role="alert"`), distinct from empty results. |
+
+---
+
+## 3. Endpoints
+
+### 3.1 List All Factories
+
+- **Method & Path**: `GET /api/v1/factories`
+- **Route Key**: `API_ROUTES.factories.list()`
+- **Response (`200 OK`)**:
+
+```json
+{
+  "items": [
+    {
+      "factory_id": "F-101",
+      "name": "North Harbor Plant",
+      "carbon_balance": 1420,
+      "latest_sale": {
+        "transaction_time": "2026-11-28 16:40",
+        "quantity_sold": 120
+      }
+    },
+    {
+      "factory_id": "F-103",
+      "name": "Tainan Solar Annex",
+      "carbon_balance": 540,
+      "latest_sale": null
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `factory_id` | `string` | Unique factory / building identifier. |
+| `name` | `string` | Factory display name. |
+| `carbon_balance` | `number` | Remaining carbon allowance from the factory record. |
+| `latest_sale` | `object \| null` | Summary of the sale with the latest `transaction_time`, or `null` if no sales exist. |
+| `latest_sale.transaction_time` | `string` | Transaction timestamp (`YYYY-MM-DD HH:mm` or ISO-8601). |
+| `latest_sale.quantity_sold` | `number` | Quantity sold in the latest sale. |
+
+---
+
+### 3.2 Get Factory Detail
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId`
+- **Route Key**: `API_ROUTES.factories.detail(factoryId)`
+- **Path Parameters**: `factoryId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "factory_id": "F-101",
+  "name": "North Harbor Plant",
+  "carbon_balance": 1420,
+  "latest_sale": {
+    "transaction_time": "2026-11-28 16:40",
+    "quantity_sold": 120
+  }
+}
+```
+
+- **Not Found (`404 Not Found`)**: Returns standard error envelope with `code: "NOT_FOUND"`.
+
+---
+
+### 3.3 List Sale Records for a Factory
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId/sales`
+- **Route Key**: `API_ROUTES.factories.sales(factoryId)`
+- **Path Parameters**: `factoryId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "items": [
+    {
+      "sale_id": "TR-1003",
+      "factory_id": "F-101",
+      "transaction_time": "2026-11-28 16:40",
+      "quantity_sold": 120,
+      "unit_price": 43.5,
+      "currency": "EUR",
+      "payment_status": "pending",
+      "exchange_id": "EX-EU",
+      "exchange_name": "European Carbon Exchange"
+    }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `sale_id` | `string` | Unique sale record identifier. |
+| `factory_id` | `string` | Owning factory identifier (MUST match `:factoryId`). |
+| `transaction_time` | `string` | Transaction timestamp, recommended sorted newest first. |
+| `quantity_sold` | `number` | Quantity sold. |
+| `unit_price` | `number` | Unit price in the exchange's currency. |
+| `currency` | `string` | ISO currency code from the exchange (e.g., `EUR`, `TWD`, `SGD`). |
+| `payment_status` | `"pending" \| "received"` | Payment status read from its own field. |
+| `exchange_id` | `string` | Exchange reference identifier. |
+| `exchange_name` | `string` | Exchange display name. |
+
+---
+
+### 3.4 Get Exchange Detail
+
+- **Method & Path**: `GET /api/v1/exchanges/:exchangeId`
+- **Route Key**: `API_ROUTES.exchanges.detail(exchangeId)`
+- **Path Parameters**: `exchangeId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "exchange_id": "EX-EU",
+  "name": "European Carbon Exchange",
+  "country": "Germany",
+  "currency": "EUR"
+}
+```
+
+- **Not Found (`404 Not Found`)**: Returns standard error envelope with `code: "NOT_FOUND"`.
+
+---
+
+### 3.5 List Sensors for a Factory
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId/sensors`
+- **Route Key**: `API_ROUTES.factories.sensors(factoryId)`
+- **Path Parameters**: `factoryId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "items": [
+    {
+      "sensor_id": "S-101",
+      "factory_id": "F-101",
+      "manufacturer": "Siemens",
+      "model": "QPA2062-CO2",
+      "measurement_range": "0–2,000 ppm CO2",
+      "notes": "Installed on main exhaust stack; last calibrated Q3 2026."
+    }
+  ]
+}
+```
+
+---
+
+### 3.6 Get Sensor Detail
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId`
+- **Route Key**: `API_ROUTES.factories.sensorDetail(factoryId, sensorId)`
+- **Path Parameters**: `factoryId` (`string`), `sensorId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "sensor_id": "S-101",
+  "factory_id": "F-101",
+  "manufacturer": "Siemens",
+  "model": "QPA2062-CO2",
+  "measurement_range": "0–2,000 ppm CO2",
+  "notes": "Installed on main exhaust stack; last calibrated Q3 2026."
+}
+```
+
+- **Not Found (`404 Not Found`)**: Returned when either `factoryId` or `sensorId` does not exist, or the sensor does not belong to `factoryId`.
+
+---
+
+### 3.7 List Sensor Log Entries
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId/logs`
+- **Route Key**: `API_ROUTES.factories.sensorLogs(factoryId, sensorId)`
+- **Path Parameters**: `factoryId` (`string`), `sensorId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "items": [
+    {
+      "log_id": "LOG-101-3",
+      "sensor_id": "S-101",
+      "timestamp": "2026-12-01 07:15",
+      "text": "Firmware heartbeat normal; filter cartridge inspection scheduled."
+    }
+  ]
+}
+```
+
+When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
+
+---
+
+### 3.8 List Employees for a Factory
+
+- **Method & Path**: `GET /api/v1/factories/:factoryId/employees`
+- **Route Key**: `API_ROUTES.factories.employees(factoryId)`
+- **Path Parameters**: `factoryId` (`string`)
+- **Response (`200 OK`)**:
+
+```json
+{
+  "items": [
+    {
+      "employee_id": "E-101",
+      "factory_id": "F-101",
+      "name": "Lin Mei-Hua",
+      "job_title": "Plant Operations Manager",
+      "telephone": "02-2718-4401"
+    }
+  ]
+}
+```
+
+---
+
+## 4. Switching Front End from Mock API to Live Back End
+
+1. Copy `.env.example` to `.env.local`:
+   ```env
+   VITE_API_MODE=live
+   VITE_API_BASE_URL=http://127.0.0.1:8000
+   ```
+2. If the back end uses different endpoint paths, update only `API_ROUTE_TEMPLATES` in `src/api/apiRoutes.ts`.
+3. Restart the Vite dev server (`npm run dev`) or rebuild (`npm run build`). No page components need to be modified.

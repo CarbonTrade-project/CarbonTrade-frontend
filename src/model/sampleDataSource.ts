@@ -1,3 +1,7 @@
+import {
+  defaultEmployeeMembershipStore,
+  type EmployeeMembershipStore,
+} from './membershipStore';
 import type { FactoryQueryService } from './queryInterface';
 import type {
   EmployeeRecord,
@@ -39,6 +43,7 @@ export interface SampleQueryServiceOptions {
   readonly sourceLabel?: string;
   readonly isSampleData?: boolean;
   readonly delayMs?: number;
+  readonly membershipStore?: EmployeeMembershipStore;
 }
 
 export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
@@ -360,6 +365,7 @@ export function createSampleQueryService(
     sourceLabel = 'Sample data (read-only)',
     isSampleData = true,
     delayMs = 0,
+    membershipStore = defaultEmployeeMembershipStore,
   } = options;
 
   const exchangeMap = new Map<string, ExchangeDetails>(
@@ -453,7 +459,12 @@ export function createSampleQueryService(
 
     async getEmployeesByFactory(factoryId: string): Promise<readonly EmployeeRecord[]> {
       await delay(delayMs);
-      return dataset.employees.filter((employee) => employee.factoryId === factoryId);
+      const seeded = dataset.employees.filter(
+        (employee) => employee.factoryId === factoryId,
+      );
+      const added = membershipStore.getEmployeesByFactory(factoryId);
+      const seen = new Set(seeded.map((item) => item.id));
+      return [...seeded, ...added.filter((item) => !seen.has(item.id))];
     },
   };
 }
