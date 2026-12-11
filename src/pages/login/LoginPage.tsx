@@ -1,19 +1,12 @@
-import { toHashPath } from '../../controller/navigation';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ROUTES } from '../../controller/navigation';
 import { useLoginController } from './useLoginController';
 
-export interface LoginPageProps {
-  readonly returnTo?: string;
-  readonly onLoginSuccess: () => void;
-  readonly onGoToRegister: (returnTo?: string) => void;
-  readonly onBackToFactories: () => void;
-}
-
-export function LoginPage({
-  returnTo,
-  onLoginSuccess,
-  onGoToRegister,
-  onBackToFactories,
-}: LoginPageProps) {
+export function LoginPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get('returnTo');
+  const returnPath = returnTo?.startsWith('/') ? returnTo : ROUTES.factoryList;
   const {
     username,
     password,
@@ -22,25 +15,18 @@ export function LoginPage({
     setUsername,
     setPassword,
     submit,
-  } = useLoginController(onLoginSuccess);
+  } = useLoginController(() => navigate(returnPath));
 
-  const registerHref = toHashPath(
-    returnTo ? { page: 'register', returnTo } : { page: 'register' },
-  );
+  const registerHref = returnTo
+    ? `${ROUTES.register}?returnTo=${encodeURIComponent(returnTo)}`
+    : ROUTES.register;
 
   return (
     <section className="page-section auth-page" aria-labelledby="login-heading">
       <div className="breadcrumb-row">
-        <a
-          href="#/"
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onBackToFactories();
-          }}
-        >
+        <Link to={ROUTES.factoryList} className="back-link">
           ← 返回工廠列表
-        </a>
+        </Link>
       </div>
 
       <header className="page-header">
@@ -106,16 +92,9 @@ export function LoginPage({
           >
             {isSubmitting ? '登入中…' : '登入'}
           </button>
-          <a
-            href={registerHref}
-            className="secondary-link-button"
-            onClick={(event) => {
-              event.preventDefault();
-              onGoToRegister(returnTo);
-            }}
-          >
+          <Link to={registerHref} className="secondary-link-button">
             建立帳戶
-          </a>
+          </Link>
         </div>
       </form>
 

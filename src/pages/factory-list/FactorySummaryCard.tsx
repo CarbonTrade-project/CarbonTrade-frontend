@@ -1,19 +1,17 @@
+import { Link } from 'react-router-dom';
 import { formatQuantity, formatSaleDate } from '../../controller/formatters';
-import { toHashPath } from '../../controller/navigation';
 import type { FactorySummary } from '../../model/types';
 
 export interface FactorySummaryCardProps {
   readonly factory: FactorySummary;
   readonly isOwn?: boolean;
-  readonly onSelect: (factoryId: string) => void;
 }
 
 export function FactorySummaryCard({
   factory,
   isOwn = false,
-  onSelect,
 }: FactorySummaryCardProps) {
-  const href = toHashPath({ page: 'sale-records', factoryId: factory.id });
+  const href = `/factories/${encodeURIComponent(factory.id)}/sales`;
 
   return (
     <article
@@ -27,28 +25,14 @@ export function FactorySummaryCard({
             {isOwn && ' · 我的公司'}
           </span>
           <h2 className="factory-card-name">
-            <a
-              href={href}
-              className="factory-card-link"
-              onClick={(event) => {
-                event.preventDefault();
-                onSelect(factory.id);
-              }}
-            >
+            <Link to={href} className="factory-card-link">
               {factory.name}
-            </a>
+            </Link>
           </h2>
         </div>
-        <a
-          href={href}
-          className="text-action-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onSelect(factory.id);
-          }}
-        >
+        <Link to={href} className="text-action-link">
           查看交易紀錄 →
-        </a>
+        </Link>
       </div>
 
       <dl className="factory-card-metrics">

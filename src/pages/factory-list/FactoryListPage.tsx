@@ -10,11 +10,7 @@ import { useFactoryListController } from './useFactoryListController';
 import { useMemo, useState } from 'react';
 import { Pagination } from '../../components/Pagination';
 
-export interface FactoryListPageProps {
-  readonly onSelectFactory: (factoryId: string) => void;
-}
-
-export function FactoryListPage({ onSelectFactory }: FactoryListPageProps) {
+export function FactoryListPage() {
   const queryState = useFactoryListController();
   const { currentUser } = useAuth();
   const [search, setSearch] = useState('');
@@ -67,7 +63,6 @@ export function FactoryListPage({ onSelectFactory }: FactoryListPageProps) {
               <FactorySummaryCard
                 factory={factory}
                 isOwn={canAccessFactoryInternalData(currentUser, factory.id)}
-                onSelect={onSelectFactory}
               />
             </div>
           ))}

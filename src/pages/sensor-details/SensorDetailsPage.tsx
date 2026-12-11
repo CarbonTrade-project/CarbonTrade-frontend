@@ -1,31 +1,19 @@
 import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   EmptyMessage,
   LoadingMessage,
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import { toHashPath } from '../../controller/navigation';
 import type { UpdateSensorInput } from '../../model/types';
 import { EditSensorForm } from './EditSensorForm';
 import { SensorDetailPanel } from './SensorDetailPanel';
 import { useSensorDetailsController } from './useSensorDetailsController';
 
-export interface SensorDetailsPageProps {
-  readonly factoryId: string;
-  readonly sensorId: string;
-  readonly onBackToSensors: () => void;
-  readonly onBackToFactories: () => void;
-  readonly onOpenLog: () => void;
-}
-
-export function SensorDetailsPage({
-  factoryId,
-  sensorId,
-  onBackToSensors,
-  onBackToFactories,
-  onOpenLog,
-}: SensorDetailsPageProps) {
+export function SensorDetailsPage() {
+  const navigate = useNavigate();
+  const { factoryId = '', sensorId = '' } = useParams();
   const { queryState, canManageSensors, updateSensor, deleteSensor } =
     useSensorDetailsController(factoryId, sensorId);
   const [isEditing, setIsEditing] = useState(false);
@@ -33,12 +21,11 @@ export function SensorDetailsPage({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const sensorsHref = toHashPath({ page: 'sensor-list', factoryId });
+  const sensorsHref = `/factories/${encodeURIComponent(factoryId)}/sensors`;
 
   const backToSensorsLink = {
     label: '返回感測器列表',
     href: sensorsHref,
-    onClick: onBackToSensors,
   };
 
   async function handleSave(input: UpdateSensorInput) {
@@ -51,7 +38,7 @@ export function SensorDetailsPage({
     setDeleteError(null);
     try {
       await deleteSensor();
-      onBackToSensors();
+      navigate(sensorsHref);
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : '無法刪除感測器。',
@@ -89,8 +76,7 @@ export function SensorDetailsPage({
             isMissingFactory
               ? {
                   label: '返回工廠列表',
-                  href: '#/',
-                  onClick: onBackToFactories,
+                  href: '/',
                 }
               : backToSensorsLink
           }
@@ -112,16 +98,9 @@ export function SensorDetailsPage({
   return (
     <section className="page-section" aria-labelledby="sensor-details-heading">
       <div className="breadcrumb-row">
-        <a
-          href={sensorsHref}
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onBackToSensors();
-          }}
-        >
+        <Link to={sensorsHref} className="back-link">
           ← 返回{factory.name}的感測器列表
-        </a>
+        </Link>
       </div>
 
       <header className="page-header page-header-with-actions">
@@ -194,7 +173,6 @@ export function SensorDetailsPage({
         <SensorDetailPanel
           factoryId={factory.id}
           sensor={sensor}
-          onOpenLog={onOpenLog}
         />
       )}
     </section>

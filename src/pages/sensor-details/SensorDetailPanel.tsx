@@ -1,22 +1,16 @@
-import { toHashPath } from '../../controller/navigation';
+import { Link } from 'react-router-dom';
 import type { SensorDetails } from '../../model/types';
 
 export interface SensorDetailPanelProps {
   readonly factoryId: string;
   readonly sensor: SensorDetails;
-  readonly onOpenLog: () => void;
 }
 
 export function SensorDetailPanel({
   factoryId,
   sensor,
-  onOpenLog,
 }: SensorDetailPanelProps) {
-  const logHref = toHashPath({
-    page: 'sensor-log',
-    factoryId,
-    sensorId: sensor.id,
-  });
+  const logHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensor.id)}/log`;
 
   return (
     <div className="detail-section">
@@ -44,16 +38,9 @@ export function SensorDetailPanel({
       </dl>
 
       <div className="detail-actions">
-        <a
-          href={logHref}
-          className="primary-link-button"
-          onClick={(event) => {
-            event.preventDefault();
-            onOpenLog();
-          }}
-        >
+        <Link to={logHref} className="primary-link-button">
           查看感測器日誌 →
-        </a>
+        </Link>
       </div>
     </div>
   );

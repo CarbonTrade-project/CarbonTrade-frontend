@@ -5,22 +5,13 @@ import {
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import type { FactoryTab } from '../../controller/navigation';
 import { AddEmployeeForm } from './AddEmployeeForm';
 import { EmployeeTable } from './EmployeeTable';
 import { useEmployeeListController } from './useEmployeeListController';
+import { useParams } from 'react-router-dom';
 
-export interface EmployeeListPageProps {
-  readonly factoryId: string;
-  readonly onBackToFactories: () => void;
-  readonly onSelectTab: (tab: FactoryTab) => void;
-}
-
-export function EmployeeListPage({
-  factoryId,
-  onBackToFactories,
-  onSelectTab,
-}: EmployeeListPageProps) {
+export function EmployeeListPage() {
+  const { factoryId = '' } = useParams();
   const {
     queryState,
     canManageEmployees,
@@ -32,8 +23,7 @@ export function EmployeeListPage({
 
   const backToFactoryList = {
     label: '返回工廠列表',
-    href: '#/',
-    onClick: onBackToFactories,
+    href: '/',
   };
 
   if (queryState.status === 'loading') {
@@ -81,8 +71,6 @@ export function EmployeeListPage({
       <FactoryHeaderTabs
         factory={factory}
         activeTab="employees"
-        onSelectTab={onSelectTab}
-        onBackToFactories={onBackToFactories}
       />
 
       <div className="tab-panel">

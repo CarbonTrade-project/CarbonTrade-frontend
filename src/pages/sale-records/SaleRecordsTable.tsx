@@ -3,19 +3,16 @@ import {
   formatQuantity,
   formatUnitPrice,
 } from '../../controller/formatters';
-import { toHashPath } from '../../controller/navigation';
 import type { SaleRecord } from '../../model/types';
 
 export interface SaleRecordsTableProps {
   readonly factoryId: string;
   readonly records: readonly SaleRecord[];
-  readonly onOpenExchange: (exchangeId: string) => void;
 }
 
 export function SaleRecordsTable({
   factoryId,
   records,
-  onOpenExchange,
 }: SaleRecordsTableProps) {
   return (
     <div className="table-wrap">
@@ -36,25 +33,14 @@ export function SaleRecordsTable({
         </thead>
         <tbody>
           {records.map((record) => {
-            const exchangeHref = toHashPath({
-              page: 'exchange-details',
-              factoryId,
-              exchangeId: record.exchangeId,
-            });
+            const exchangeHref = `/factories/${encodeURIComponent(factoryId)}/exchanges/${encodeURIComponent(record.exchangeId)}`;
             return (
               <tr key={record.id} data-testid={`sale-row-${record.id}`}>
                 <td className="numeric">{record.transactionTime}</td>
                 <td>
-                  <a
-                    href={exchangeHref}
-                    className="table-link"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onOpenExchange(record.exchangeId);
-                    }}
-                  >
+                  <Link to={exchangeHref} className="table-link">
                     {record.exchangeName}
-                  </a>
+                  </Link>
                 </td>
                 <td className="col-numeric numeric">
                   {formatQuantity(record.quantitySold)}
@@ -76,3 +62,4 @@ export function SaleRecordsTable({
     </div>
   );
 }
+import { Link } from 'react-router-dom';

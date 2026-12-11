@@ -5,27 +5,16 @@ import {
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import type { FactoryTab } from '../../controller/navigation';
 import { AddSensorForm } from './AddSensorForm';
 import { SensorIdFilter } from './SensorIdFilter';
 import { SensorTable } from './SensorTable';
 import { useSensorListController } from './useSensorListController';
 import { useState } from 'react';
 import { Pagination } from '../../components/Pagination';
+import { useParams } from 'react-router-dom';
 
-export interface SensorListPageProps {
-  readonly factoryId: string;
-  readonly onBackToFactories: () => void;
-  readonly onSelectTab: (tab: FactoryTab) => void;
-  readonly onOpenSensor: (sensorId: string) => void;
-}
-
-export function SensorListPage({
-  factoryId,
-  onBackToFactories,
-  onSelectTab,
-  onOpenSensor,
-}: SensorListPageProps) {
+export function SensorListPage() {
+  const { factoryId = '' } = useParams();
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const {
@@ -39,8 +28,7 @@ export function SensorListPage({
 
   const backToFactoryList = {
     label: '返回工廠列表',
-    href: '#/',
-    onClick: onBackToFactories,
+    href: '/',
   };
 
   if (queryState.status === 'loading') {
@@ -88,8 +76,6 @@ export function SensorListPage({
       <FactoryHeaderTabs
         factory={factory}
         activeTab="sensors"
-        onSelectTab={onSelectTab}
-        onBackToFactories={onBackToFactories}
       />
 
       <div className="tab-panel">
@@ -123,7 +109,6 @@ export function SensorListPage({
                 <SensorTable
                   factoryId={factory.id}
                   sensors={filteredSensors.slice((Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize))) * pageSize)}
-                  onOpenSensor={onOpenSensor}
                 />
                 <Pagination currentPage={Math.min(page, Math.max(1, Math.ceil(filteredSensors.length / pageSize)))} pageSize={pageSize} totalItems={filteredSensors.length} onPageChange={setPage} />
               </>

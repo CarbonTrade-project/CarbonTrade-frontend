@@ -1,28 +1,18 @@
 import type { ReactNode } from 'react';
-import { toHashPath } from '../controller/navigation';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../model/authContextDef';
 import { canAccessFactoryInternalData } from '../model/authTypes';
 import { LoadingMessage } from './QueryStateView';
 
 export interface AuthGateProps {
-  readonly factoryId: string;
   readonly sectionLabel: string;
-  readonly returnTo: string;
-  readonly onGoToLogin: (returnTo?: string) => void;
-  readonly onGoToRegister: (returnTo?: string) => void;
-  readonly onBackToSales: () => void;
   readonly children: ReactNode;
 }
 
-export function AuthGate({
-  factoryId,
-  sectionLabel,
-  returnTo,
-  onGoToLogin,
-  onGoToRegister,
-  onBackToSales,
-  children,
-}: AuthGateProps) {
+export function AuthGate({ sectionLabel, children }: AuthGateProps) {
+  const { factoryId = '' } = useParams();
+  const location = useLocation();
+  const returnTo = location.pathname + location.search;
   const { currentUser, isLoading } = useAuth();
 
   if (isLoading) {
@@ -34,23 +24,16 @@ export function AuthGate({
   }
 
   if (!currentUser) {
-    const loginHref = toHashPath({ page: 'login', returnTo });
-    const registerHref = toHashPath({ page: 'register', returnTo });
-    const salesHref = toHashPath({ page: 'sale-records', factoryId });
+    const loginHref = `/login?returnTo=${encodeURIComponent(returnTo)}`;
+    const registerHref = `/register?returnTo=${encodeURIComponent(returnTo)}`;
+    const salesHref = `/factories/${encodeURIComponent(factoryId)}/sales`;
 
     return (
       <section className="page-section" aria-labelledby="auth-gate-heading">
         <div className="breadcrumb-row">
-          <a
-            href={salesHref}
-            className="back-link"
-            onClick={(event) => {
-              event.preventDefault();
-              onBackToSales();
-            }}
-          >
+          <Link to={salesHref} className="back-link">
             ← 返回交易紀錄
-          </a>
+          </Link>
         </div>
 
         <div className="state-box auth-gate-box" role="region" aria-label="需要登入">
@@ -62,26 +45,12 @@ export function AuthGate({
             感測器資料與員工聯絡資訊僅限廠區負責人或員工帳戶查看。未登入的訪客仍可查看碳交易紀錄與交易所資訊。
           </p>
           <div className="auth-gate-actions">
-            <a
-              href={loginHref}
-              className="primary-link-button"
-              onClick={(event) => {
-                event.preventDefault();
-                onGoToLogin(returnTo);
-              }}
-            >
+            <Link to={loginHref} className="primary-link-button">
               登入
-            </a>
-            <a
-              href={registerHref}
-              className="secondary-link-button"
-              onClick={(event) => {
-                event.preventDefault();
-                onGoToRegister(returnTo);
-              }}
-            >
+            </Link>
+            <Link to={registerHref} className="secondary-link-button">
               建立帳戶
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -89,21 +58,14 @@ export function AuthGate({
   }
 
   if (!canAccessFactoryInternalData(currentUser, factoryId)) {
-    const salesHref = toHashPath({ page: 'sale-records', factoryId });
+    const salesHref = `/factories/${encodeURIComponent(factoryId)}/sales`;
 
     return (
       <section className="page-section" aria-labelledby="auth-gate-heading">
         <div className="breadcrumb-row">
-          <a
-            href={salesHref}
-            className="back-link"
-            onClick={(event) => {
-              event.preventDefault();
-              onBackToSales();
-            }}
-          >
+          <Link to={salesHref} className="back-link">
             ← 返回交易紀錄
-          </a>
+          </Link>
         </div>
 
         <div

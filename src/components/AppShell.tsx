@@ -1,24 +1,11 @@
 import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ROUTES } from '../controller/navigation';
 import { useAuth } from '../model/authContextDef';
 import { useQueryService } from '../model/queryServiceContext';
 
-export interface AppShellProps {
-  readonly onGoHome: () => void;
-  readonly onGoToMyFactory: (factoryId: string) => void;
-  readonly onGoToLogin: () => void;
-  readonly onGoToRegister: () => void;
-  readonly onLogout: () => void;
-  readonly children: ReactNode;
-}
-
-export function AppShell({
-  onGoHome,
-  onGoToMyFactory,
-  onGoToLogin,
-  onGoToRegister,
-  onLogout,
-  children,
-}: AppShellProps) {
+export function AppShell({ children }: { readonly children: ReactNode }) {
+  const navigate = useNavigate();
   const queryService = useQueryService();
   const { currentUser, logout } = useAuth();
   const myFactoryId = currentUser
@@ -32,16 +19,9 @@ export function AppShell({
       <header className="app-header">
         <div className="app-header-inner">
           <div className="app-brand">
-            <a
-              href="#/"
-              className="app-brand-link"
-              onClick={(event) => {
-                event.preventDefault();
-                onGoHome();
-              }}
-            >
+            <Link to={ROUTES.factoryList} className="app-brand-link">
               CarbonTrade
-            </a>
+            </Link>
             <span className="app-brand-subtitle">工廠碳排查詢</span>
           </div>
 
@@ -60,16 +40,9 @@ export function AppShell({
               {currentUser ? (
                 <div className="auth-user-bar" data-testid="auth-user-bar">
                   {myFactoryId ? (
-                    <a
-                      href={`#/factories/${encodeURIComponent(myFactoryId)}/sales`}
-                      className="auth-nav-link"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        onGoToMyFactory(myFactoryId);
-                      }}
-                    >
+                    <Link to={`/factories/${encodeURIComponent(myFactoryId)}/sales`} className="auth-nav-link">
                       我的工廠
-                    </a>
+                    </Link>
                   ) : null}
                   <span className="auth-user-name">
                     {currentUser.displayName}
@@ -81,7 +54,7 @@ export function AppShell({
                     type="button"
                     className="auth-signout-button"
                     onClick={() => {
-                      void logout().catch(() => undefined).finally(onLogout);
+                      void logout().catch(() => undefined).finally(() => navigate(ROUTES.factoryList));
                     }}
                   >
                     登出
@@ -89,26 +62,12 @@ export function AppShell({
                 </div>
               ) : (
                 <div className="auth-guest-links">
-                  <a
-                    href="#/login"
-                    className="auth-nav-link"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onGoToLogin();
-                    }}
-                  >
+                  <Link to={ROUTES.login} className="auth-nav-link">
                     登入
-                  </a>
-                  <a
-                    href="#/register"
-                    className="auth-nav-link auth-nav-link-primary"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onGoToRegister();
-                    }}
-                  >
+                  </Link>
+                  <Link to={ROUTES.register} className="auth-nav-link auth-nav-link-primary">
                     建立帳戶
-                  </a>
+                  </Link>
                 </div>
               )}
             </nav>

@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
+
 export interface StateActionLink {
   readonly label: string;
   readonly href: string;
-  readonly onClick: () => void;
 }
 
 export function LoadingMessage({ label = '資料載入中…' }: { readonly label?: string }) {
@@ -40,16 +41,9 @@ export function ReadErrorMessage({
       <p className="state-description">{message}</p>
       {backLink && (
         <p className="state-action">
-          <a
-            href={backLink.href}
-            className="back-link"
-            onClick={(event) => {
-              event.preventDefault();
-              backLink.onClick();
-            }}
-          >
+          <Link to={backLink.href} className="back-link">
             ← {backLink.label}
-          </a>
+          </Link>
         </p>
       )}
     </div>
@@ -68,16 +62,9 @@ export function NotFoundMessage({
       <h2 className="state-title">找不到資料</h2>
       <p className="state-description">{message}</p>
       <p className="state-action">
-        <a
-          href={backLink.href}
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            backLink.onClick();
-          }}
-        >
+        <Link to={backLink.href} className="back-link">
           ← {backLink.label}
-        </a>
+        </Link>
       </p>
     </div>
   );

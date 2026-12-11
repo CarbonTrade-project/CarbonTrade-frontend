@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createConfiguredFactoryQueryService } from './dev-api/createDevQueryService';
 import { App } from './App';
 import { createEmployeeMembershipStore } from './model/membershipStore';
-import { createSampleAuthService } from './model/sampleAuthService';
+import { createSampleAuthService } from './dev-api/sampleAuthService';
 
 function setupIsolatedServices() {
   const membershipStore = createEmployeeMembershipStore();

@@ -1,46 +1,28 @@
+import { Link, useParams } from 'react-router-dom';
 import {
   EmptyMessage,
   LoadingMessage,
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import { toHashPath } from '../../controller/navigation';
 import { AnomalyPanel } from './AnomalyPanel';
 import { SensorLogTable } from './SensorLogTable';
 import { useSensorLogController } from './useSensorLogController';
 
-export interface SensorLogPageProps {
-  readonly factoryId: string;
-  readonly sensorId: string;
-  readonly onBackToSensorDetails: () => void;
-  readonly onBackToSensors: () => void;
-  readonly onBackToFactories: () => void;
-}
-
-export function SensorLogPage({
-  factoryId,
-  sensorId,
-  onBackToSensorDetails,
-  onBackToSensors,
-  onBackToFactories,
-}: SensorLogPageProps) {
+export function SensorLogPage() {
+  const { factoryId = '', sensorId = '' } = useParams();
   const {
     queryState,
     canUpdateAnomalies,
     confirmAnomalyResolution,
   } = useSensorLogController(factoryId, sensorId);
 
-  const detailsHref = toHashPath({
-    page: 'sensor-details',
-    factoryId,
-    sensorId,
-  });
-  const sensorsHref = toHashPath({ page: 'sensor-list', factoryId });
+  const detailsHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensorId)}`;
+  const sensorsHref = `/factories/${encodeURIComponent(factoryId)}/sensors`;
 
   const backToDetailsLink = {
     label: '返回感測器資訊',
     href: detailsHref,
-    onClick: onBackToSensorDetails,
   };
 
   if (queryState.status === 'loading') {
@@ -72,13 +54,11 @@ export function SensorLogPage({
             isMissingFactory
               ? {
                   label: '返回工廠列表',
-                  href: '#/',
-                  onClick: onBackToFactories,
+                  href: '/',
                 }
               : {
                   label: '返回感測器列表',
                   href: sensorsHref,
-                  onClick: onBackToSensors,
                 }
           }
         />
@@ -99,16 +79,9 @@ export function SensorLogPage({
   return (
     <section className="page-section" aria-labelledby="sensor-log-heading">
       <div className="breadcrumb-row">
-        <a
-          href={detailsHref}
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onBackToSensorDetails();
-          }}
-        >
+        <Link to={detailsHref} className="back-link">
           ← 返回感測器 {sensor.id} 資訊
-        </a>
+        </Link>
       </div>
 
       <header className="page-header">

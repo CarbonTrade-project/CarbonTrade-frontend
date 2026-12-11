@@ -5,26 +5,15 @@ import {
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import type { FactoryTab } from '../../controller/navigation';
 import { ExchangeFilter } from './ExchangeFilter';
 import { SaleRecordsTable } from './SaleRecordsTable';
 import { useSaleRecordsController } from './useSaleRecordsController';
 import { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { Pagination } from '../../components/Pagination';
 
-export interface SaleRecordsPageProps {
-  readonly factoryId: string;
-  readonly onBackToFactories: () => void;
-  readonly onSelectTab: (tab: FactoryTab) => void;
-  readonly onOpenExchange: (exchangeId: string) => void;
-}
-
-export function SaleRecordsPage({
-  factoryId,
-  onBackToFactories,
-  onSelectTab,
-  onOpenExchange,
-}: SaleRecordsPageProps) {
+export function SaleRecordsPage() {
+  const { factoryId = '' } = useParams();
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const {
@@ -37,8 +26,7 @@ export function SaleRecordsPage({
 
   const backToFactoryList = {
     label: '返回工廠列表',
-    href: '#/',
-    onClick: onBackToFactories,
+    href: '/',
   };
 
   if (queryState.status === 'loading') {
@@ -86,8 +74,6 @@ export function SaleRecordsPage({
       <FactoryHeaderTabs
         factory={factory}
         activeTab="sales"
-        onSelectTab={onSelectTab}
-        onBackToFactories={onBackToFactories}
       />
 
       <div className="tab-panel">
@@ -118,7 +104,6 @@ export function SaleRecordsPage({
               <SaleRecordsTable
                 factoryId={factory.id}
                 records={filteredSales.slice((Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) * pageSize)}
-                onOpenExchange={onOpenExchange}
               />
               <Pagination currentPage={Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize)))} pageSize={pageSize} totalItems={filteredSales.length} onPageChange={setPage} />
               </>

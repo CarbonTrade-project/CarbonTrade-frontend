@@ -1,20 +1,13 @@
-import { toHashPath } from '../../controller/navigation';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ROUTES } from '../../controller/navigation';
 import type { UserRole } from '../../model/authTypes';
 import { useRegisterController } from './useRegisterController';
 
-export interface RegisterPageProps {
-  readonly returnTo?: string;
-  readonly onRegisterSuccess: () => void;
-  readonly onGoToLogin: (returnTo?: string) => void;
-  readonly onBackToFactories: () => void;
-}
-
-export function RegisterPage({
-  returnTo,
-  onRegisterSuccess,
-  onGoToLogin,
-  onBackToFactories,
-}: RegisterPageProps) {
+export function RegisterPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get('returnTo');
+  const returnPath = returnTo?.startsWith('/') ? returnTo : ROUTES.factoryList;
   const {
     username,
     displayName,
@@ -42,14 +35,14 @@ export function RegisterPage({
     setNewFactoryAddress,
     createFactory,
     submit,
-  } = useRegisterController(onRegisterSuccess);
+  } = useRegisterController(() => navigate(returnPath));
   const factoryMatches = factories.filter((factory) =>
     `${factory.id} ${factory.name}`.toLocaleLowerCase().includes(factoryQuery.trim().toLocaleLowerCase()),
   );
 
-  const loginHref = toHashPath(
-    returnTo ? { page: 'login', returnTo } : { page: 'login' },
-  );
+  const loginHref = returnTo
+    ? `${ROUTES.login}?returnTo=${encodeURIComponent(returnTo)}`
+    : ROUTES.login;
 
   return (
     <section
@@ -57,16 +50,9 @@ export function RegisterPage({
       aria-labelledby="register-heading"
     >
       <div className="breadcrumb-row">
-        <a
-          href="#/"
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onBackToFactories();
-          }}
-        >
+        <Link to={ROUTES.factoryList} className="back-link">
           ← 返回工廠列表
-        </a>
+        </Link>
       </div>
 
       <header className="page-header">
@@ -235,16 +221,9 @@ export function RegisterPage({
           >
             {isSubmitting ? '建立中…' : '建立帳戶'}
           </button>
-          <a
-            href={loginHref}
-            className="secondary-link-button"
-            onClick={(event) => {
-              event.preventDefault();
-              onGoToLogin(returnTo);
-            }}
-          >
+          <Link to={loginHref} className="secondary-link-button">
             已有帳戶？前往登入
-          </a>
+          </Link>
         </div>
       </form>
     </section>

@@ -3,14 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import type { FactoryQueryService } from './model/queryInterface';
-import { createSampleAuthService } from './model/sampleAuthService';
+import { createSampleAuthService } from './dev-api/sampleAuthService';
 import {
-  createFailingQueryService,
   createSampleQueryService,
-  DEFAULT_SAMPLE_DATASET,
   defaultSampleQueryService,
+} from './dev-api/sampleDataService';
+import { createFailingQueryService } from './dev-api/failingQueryService';
+import {
+  DEFAULT_SAMPLE_DATASET,
   SECONDARY_SAMPLE_DATASET,
-} from './model/sampleDataSource';
+} from './mocks/mockDatasets';
 import type { FactorySummary, SaleRecord } from './model/types';
 
 function createSignedInAuthService() {

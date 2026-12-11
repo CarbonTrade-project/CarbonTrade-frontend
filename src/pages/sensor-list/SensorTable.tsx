@@ -1,16 +1,14 @@
-import { toHashPath } from '../../controller/navigation';
+import { Link } from 'react-router-dom';
 import type { SensorDetails } from '../../model/types';
 
 export interface SensorTableProps {
   readonly factoryId: string;
   readonly sensors: readonly SensorDetails[];
-  readonly onOpenSensor: (sensorId: string) => void;
 }
 
 export function SensorTable({
   factoryId,
   sensors,
-  onOpenSensor,
 }: SensorTableProps) {
   return (
     <div className="table-wrap">
@@ -25,24 +23,13 @@ export function SensorTable({
         </thead>
         <tbody>
           {sensors.map((sensor) => {
-            const href = toHashPath({
-              page: 'sensor-details',
-              factoryId,
-              sensorId: sensor.id,
-            });
+            const href = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensor.id)}`;
             return (
               <tr key={sensor.id} data-testid={`sensor-row-${sensor.id}`}>
                 <td className="numeric">
-                  <a
-                    href={href}
-                    className="table-link"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onOpenSensor(sensor.id);
-                    }}
-                  >
+                  <Link to={href} className="table-link">
                     {sensor.id}
-                  </a>
+                  </Link>
                 </td>
                 <td>{sensor.manufacturer}</td>
                 <td className="numeric">{sensor.model}</td>

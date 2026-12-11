@@ -1,30 +1,20 @@
+import { Link, useParams } from 'react-router-dom';
 import {
   EmptyMessage,
   LoadingMessage,
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import { toHashPath } from '../../controller/navigation';
 import { ExchangeDetailPanel } from './ExchangeDetailPanel';
 import { useExchangeDetailsController } from './useExchangeDetailsController';
 
-export interface ExchangeDetailsPageProps {
-  readonly factoryId: string;
-  readonly exchangeId: string;
-  readonly onBackToSales: () => void;
-}
-
-export function ExchangeDetailsPage({
-  factoryId,
-  exchangeId,
-  onBackToSales,
-}: ExchangeDetailsPageProps) {
+export function ExchangeDetailsPage() {
+  const { factoryId = '', exchangeId = '' } = useParams();
   const queryState = useExchangeDetailsController(factoryId, exchangeId);
-  const backHref = toHashPath({ page: 'sale-records', factoryId });
+  const backHref = `/factories/${encodeURIComponent(factoryId)}/sales`;
   const defaultBackLink = {
     label: '返回交易紀錄',
     href: backHref,
-    onClick: onBackToSales,
   };
 
   if (queryState.status === 'loading') {
@@ -73,16 +63,9 @@ export function ExchangeDetailsPage({
   return (
     <section className="page-section" aria-labelledby="exchange-heading">
       <div className="breadcrumb-row">
-        <a
-          href={backHref}
-          className="back-link"
-          onClick={(event) => {
-            event.preventDefault();
-            onBackToSales();
-          }}
-        >
+        <Link to={backHref} className="back-link">
           ← {backLabel}
-        </a>
+        </Link>
       </div>
 
       <header className="page-header">
