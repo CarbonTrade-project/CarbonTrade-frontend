@@ -3,8 +3,8 @@ import {
   createSampleQueryService,
   DEFAULT_SAMPLE_DATASET,
   type SampleDataset,
-} from '../model/sampleDataSource';
-import type { ApiRequest, ApiResponse, ApiTransport } from './apiClient';
+} from './sampleDataService';
+import type { ApiRequest, ApiResponse, ApiTransport } from '../api/apiClient';
 import {
   toAnomalyRecordDto,
   toEmployeeRecordDto,
@@ -22,8 +22,8 @@ import {
   type UpdateEmployeeRequestDto,
   type UpdateSensorLogRequestDto,
   type UpdateSensorRequestDto,
-} from './apiDtos';
-import { API_ROUTE_TEMPLATES, matchRouteTemplate } from './apiRoutes';
+} from '../api/apiDtos';
+import { API_ROUTE_TEMPLATES, matchRouteTemplate } from '../api/apiRoutes';
 
 export interface MockApiTransportOptions {
   readonly delayMs?: number;

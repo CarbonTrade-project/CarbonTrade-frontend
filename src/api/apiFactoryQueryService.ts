@@ -1,9 +1,4 @@
-import type { EmployeeMembershipStore } from '../model/membershipStore';
 import type { FactoryQueryService } from '../model/queryInterface';
-import {
-  DEFAULT_SAMPLE_DATASET,
-  type SampleDataset,
-} from '../model/sampleDataSource';
 import type {
   AnomalyRecord,
   CreateFactoryInput,
@@ -22,11 +17,7 @@ import type {
   UpdateSensorInput,
   UpdateSensorLogInput,
 } from '../model/types';
-import {
-  createApiClient,
-  createFetchTransport,
-  type ApiClient,
-} from './apiClient';
+import type { ApiClient } from './apiClient';
 import {
   mapAnomalyRecordDto,
   mapEmployeeRecordDto,
@@ -54,13 +45,7 @@ import {
   type SensorLogEntryDto,
 } from './apiDtos';
 import { isNotFoundError } from './apiError';
-import {
-  API_ROUTES,
-  getApiBaseUrl,
-  getApiMode,
-  type ApiMode,
-} from './apiRoutes';
-import { createMockApiTransport } from './mockApiTransport';
+import { API_ROUTES } from './apiRoutes';
 
 export interface ApiFactoryQueryServiceOptions {
   readonly sourceLabel?: string;
@@ -72,14 +57,13 @@ export function createApiFactoryQueryService(
   options: ApiFactoryQueryServiceOptions = {},
 ): FactoryQueryService {
   const {
-    sourceLabel = '範例資料（模擬 API）',
-    isSampleData = true,
+    sourceLabel = '正式 API',
+    isSampleData = false,
   } = options;
 
   return {
     sourceLabel,
     isSampleData,
-
     async listFactories(): Promise<readonly FactorySummary[]> {
       const response = await apiClient.get<ListResponseDto<FactorySummaryDto>>(
         API_ROUTES.factories.list(),
@@ -337,42 +321,4 @@ export function createApiFactoryQueryService(
       );
     },
   };
-}
-
-export interface ConfiguredApiServiceOptions {
-  readonly mode?: ApiMode;
-  readonly baseUrl?: string;
-  readonly mockDataset?: SampleDataset;
-  readonly sourceLabel?: string;
-  readonly membershipStore?: EmployeeMembershipStore;
-}
-
-/**
- * Creates the active FactoryQueryService based on VITE_API_MODE and VITE_API_BASE_URL.
- * - mock (default): serves sample DTOs through mockApiTransport using API_ROUTES
- * - live: sends HTTP fetch requests to VITE_API_BASE_URL using API_ROUTES
- */
-export function createConfiguredFactoryQueryService(
-  options: ConfiguredApiServiceOptions = {},
-): FactoryQueryService {
-  const mode = options.mode ?? getApiMode();
-  const baseUrl = options.baseUrl ?? getApiBaseUrl();
-
-  if (mode === 'live') {
-    const client = createApiClient(createFetchTransport({ baseUrl }));
-    return createApiFactoryQueryService(client, {
-      sourceLabel: options.sourceLabel ?? '正式 API',
-      isSampleData: false,
-    });
-  }
-
-  const client = createApiClient(
-    createMockApiTransport(options.mockDataset ?? DEFAULT_SAMPLE_DATASET, {
-      membershipStore: options.membershipStore,
-    }),
-  );
-  return createApiFactoryQueryService(client, {
-    sourceLabel: options.sourceLabel ?? '範例資料（模擬 API）',
-    isSampleData: true,
-  });
 }

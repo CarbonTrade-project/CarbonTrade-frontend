@@ -130,6 +130,9 @@ export const API_ROUTES = {
 } as const;
 
 export function getApiMode(): ApiMode {
+  if (!import.meta.env.DEV) {
+    return 'live';
+  }
   const raw = import.meta.env.VITE_API_MODE;
   return raw === 'live' ? 'live' : 'mock';
 }

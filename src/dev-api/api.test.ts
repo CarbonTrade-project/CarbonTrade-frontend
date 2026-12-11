@@ -1,22 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApiClient, createFetchTransport } from './apiClient';
+import { createApiClient, createFetchTransport } from '../api/apiClient';
 import {
   ApiError,
   getApiErrorMessage,
   isNotFoundError,
   normalizeApiError,
   parseHttpErrorResponse,
-} from './apiError';
-import {
-  createApiFactoryQueryService,
-  createConfiguredFactoryQueryService,
-} from './apiFactoryQueryService';
+} from '../api/apiError';
+import { createApiFactoryQueryService } from '../api/apiFactoryQueryService';
+import { createConfiguredFactoryQueryService } from './createDevQueryService';
 import {
   API_ROUTES,
   API_ROUTE_TEMPLATES,
   buildRoutePath,
   matchRouteTemplate,
-} from './apiRoutes';
+} from '../api/apiRoutes';
 import { createMockApiTransport } from './mockApiTransport';
 
 describe('API Routes', () => {
