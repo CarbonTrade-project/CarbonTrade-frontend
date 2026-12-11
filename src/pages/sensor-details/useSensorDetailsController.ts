@@ -1,5 +1,5 @@
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
-import { useQueryService } from '../../model/QueryContext';
+import { useQueryService } from '../../model/queryServiceContext';
 import type { FactorySummary, QueryState, SensorDetails } from '../../model/types';
 
 export interface SensorDetailsPageData {

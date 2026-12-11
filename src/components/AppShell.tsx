@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useQueryService } from '../model/QueryContext';
+import { useQueryService } from '../model/queryServiceContext';
 
 export interface AppShellProps {
   readonly onGoHome: () => void;
