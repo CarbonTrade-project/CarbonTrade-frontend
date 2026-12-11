@@ -2,6 +2,7 @@ import {
   ApiError,
   normalizeApiError,
   parseHttpErrorResponse,
+  isUnauthorizedError,
 } from './apiError';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -27,6 +28,7 @@ export interface FetchTransportOptions {
   readonly timeoutMs?: number;
   readonly defaultHeaders?: Readonly<Record<string, string>>;
   readonly fetchImpl?: typeof fetch;
+  readonly credentials?: RequestCredentials;
 }
 
 export interface ApiClient {
@@ -58,6 +60,7 @@ export function createFetchTransport(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     defaultHeaders = {},
     fetchImpl = globalThis.fetch,
+    credentials = 'include',
   } = options;
 
   const normalizedBaseUrl = baseUrl.trim().replace(/\/+$/, '');
@@ -98,6 +101,7 @@ export function createFetchTransport(
       const response = await fetchImpl(url, {
         method: request.method,
         headers,
+        credentials,
         body: hasBody ? JSON.stringify(request.body) : undefined,
         signal: controller.signal,
       });
@@ -145,11 +149,25 @@ export function createApiClient(transport: ApiTransport): ApiClient {
     try {
       response = await transport(req);
     } catch (error) {
-      throw normalizeApiError(error);
+      const normalizedError = normalizeApiError(error);
+      if (
+        isUnauthorizedError(normalizedError) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(new Event('carbontrade:unauthorized'));
+      }
+      throw normalizedError;
     }
 
     if (!response.ok) {
-      throw parseHttpErrorResponse(response.status, response.data);
+      const apiError = parseHttpErrorResponse(response.status, response.data);
+      if (
+        isUnauthorizedError(apiError) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(new Event('carbontrade:unauthorized'));
+      }
+      throw apiError;
     }
 
     return response.data as T;

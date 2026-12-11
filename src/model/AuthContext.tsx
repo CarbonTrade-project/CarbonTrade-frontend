@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import type { AuthService } from './authInterface';
 import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
@@ -9,6 +9,7 @@ export interface AuthProviderProps {
 }
 
 export function AuthProvider({ service, children }: AuthProviderProps) {
+  const logoutInProgress = useRef(false);
   const [session, setSession] = useState<{
     readonly service: AuthService;
     readonly user: AuthUser | null;
@@ -40,6 +41,41 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
     };
   }, [service]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      if (logoutInProgress.current) return;
+      if (!session.user) {
+        setSession({ service, user: null, ready: true });
+        return;
+      }
+      logoutInProgress.current = true;
+      void service.logout().catch(() => undefined).finally(() => {
+        setSession({ service, user: null, ready: true });
+        logoutInProgress.current = false;
+        try {
+          window.localStorage.setItem(
+            'carbontrade.auth.logout',
+            `${Date.now()}-${Math.random()}`,
+          );
+        } catch {
+          // The current tab still clears its session if storage is unavailable.
+        }
+      });
+    };
+    window.addEventListener('carbontrade:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('carbontrade:unauthorized', handleUnauthorized);
+  }, [service, session]);
+
+  useEffect(() => {
+    const handleLogoutInAnotherTab = (event: StorageEvent) => {
+      if (event.key !== 'carbontrade.auth.logout' || !event.newValue) return;
+      setSession({ service, user: null, ready: true });
+      window.dispatchEvent(new Event('carbontrade:remote-logout'));
+    };
+    window.addEventListener('storage', handleLogoutInAnotherTab);
+    return () => window.removeEventListener('storage', handleLogoutInAnotherTab);
+  }, [service]);
+
   const login = useCallback(
     async (input: LoginInput): Promise<AuthUser> => {
       const user = await service.login(input);
@@ -59,8 +95,22 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
   );
 
   const logout = useCallback(async (): Promise<void> => {
-    await service.logout();
-    setSession({ service, user: null, ready: true });
+    if (logoutInProgress.current) return;
+    logoutInProgress.current = true;
+    try {
+      await service.logout();
+    } finally {
+      setSession({ service, user: null, ready: true });
+      try {
+        window.localStorage.setItem(
+          'carbontrade.auth.logout',
+          `${Date.now()}-${Math.random()}`,
+        );
+      } catch {
+        // Keep the current tab logged out when browser storage is unavailable.
+      }
+      logoutInProgress.current = false;
+    }
   }, [service]);
 
   const isLoading = session.service !== service || !session.ready;

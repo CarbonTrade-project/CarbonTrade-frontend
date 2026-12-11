@@ -132,7 +132,6 @@ export function createSampleAuthService(
   let nextAccountSeq = accounts.length + 1;
 
   let currentUser: AuthUser | null = initialUser;
-
   if (currentUser === null && persistSession) {
     const savedUsername = readStoredUsername(storageKey);
     if (savedUsername) {

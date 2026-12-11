@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { AuthService } from './authInterface';
 import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
-import { defaultSampleAuthService } from './sampleAuthService';
 
 export interface AuthContextValue {
   readonly authService: AuthService;
@@ -12,13 +11,22 @@ export interface AuthContextValue {
   logout(): Promise<void>;
 }
 
+const unavailableAuthService: AuthService = {
+  getCurrentUser: async () => null,
+  login: async () => { throw new Error('尚未設定登入服務。'); },
+  register: async () => { throw new Error('尚未設定註冊服務。'); },
+  logout: async () => undefined,
+  searchAvailableEmployeeForFactory: async () => null,
+  addEmployeeToFactory: async () => { throw new Error('尚未設定員工服務。'); },
+};
+
 const defaultAuthContextValue: AuthContextValue = {
-  authService: defaultSampleAuthService,
+  authService: unavailableAuthService,
   currentUser: null,
   isLoading: false,
-  login: (input) => defaultSampleAuthService.login(input),
-  register: (input) => defaultSampleAuthService.register(input),
-  logout: () => defaultSampleAuthService.logout(),
+  login: (input) => unavailableAuthService.login(input),
+  register: (input) => unavailableAuthService.register(input),
+  logout: () => unavailableAuthService.logout(),
 };
 
 export const AuthContext = createContext<AuthContextValue>(

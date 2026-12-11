@@ -5,6 +5,11 @@ export type ApiMode = 'mock' | 'live';
  * To change an endpoint path or API version, edit only this file.
  */
 export const API_ROUTE_TEMPLATES = {
+  authMe: '/api/v1/auth/me',
+  authLogin: '/api/v1/auth/login',
+  authRegister: '/api/v1/auth/register',
+  authLogout: '/api/v1/auth/logout',
+  availableFactoryEmployees: '/api/v1/factories/:factoryId/available-employees',
   factoriesList: '/api/v1/factories',
   factoryDetail: '/api/v1/factories/:factoryId',
   factorySales: '/api/v1/factories/:factoryId/sales',
@@ -63,6 +68,12 @@ export function matchRouteTemplate(
 }
 
 export const API_ROUTES = {
+  auth: {
+    me: () => buildRoutePath(API_ROUTE_TEMPLATES.authMe),
+    login: () => buildRoutePath(API_ROUTE_TEMPLATES.authLogin),
+    register: () => buildRoutePath(API_ROUTE_TEMPLATES.authRegister),
+    logout: () => buildRoutePath(API_ROUTE_TEMPLATES.authLogout),
+  },
   factories: {
     list: () => buildRoutePath(API_ROUTE_TEMPLATES.factoriesList),
     detail: (factoryId: string) =>
@@ -104,6 +115,8 @@ export const API_ROUTES = {
       }),
     employees: (factoryId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployees, { factoryId }),
+    availableEmployees: (factoryId: string, query: string) =>
+      `${buildRoutePath(API_ROUTE_TEMPLATES.availableFactoryEmployees, { factoryId })}?query=${encodeURIComponent(query)}`,
     employeeDetail: (factoryId: string, employeeId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployeeDetail, {
         factoryId,

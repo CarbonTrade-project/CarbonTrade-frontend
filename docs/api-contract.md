@@ -10,8 +10,10 @@ All endpoint paths are centralized in `src/api/apiRoutes.ts`, all DTO definition
 - **Base URL**: Configured via `VITE_API_BASE_URL` (e.g., `http://127.0.0.1:8000`).
 - **Route Prefix**: `/api/v1` (all paths are defined in `src/api/apiRoutes.ts`).
 - **Headers**:
-  - Request: `Accept: application/json` (and `Content-Type: application/json` for requests with bodies)
+  - Request: `Accept: application/json` (and `Content-Type: application/json` for requests with bodies). Browser requests include credentials.
   - Response: `Content-Type: application/json; charset=utf-8`
+- **Authentication Cookie**: Login and registration responses MUST set the JWT with `Set-Cookie` using `HttpOnly; Secure; SameSite=Lax; Path=/`. The browser stores and sends it; the front end never reads or writes the JWT. Logout MUST expire the cookie.
+- **Authentication**: The client sends requests with browser credentials enabled. The live API MUST set and clear an HttpOnly JWT cookie during login/logout. The front end does not read the production token. The mock login flow issues a short lived, non HttpOnly JWT shaped cookie for local API simulation only.
 - **Field Naming**: `snake_case` JSON properties.
 - **Carbon Balance Semantics**: `carbon_balance` MUST return the exact remaining carbon allowance stored in the factory record. The front end displays this value as-is and does not calculate or deduct sales from it.
 - **List Envelope**: Collection endpoints return `{ "items": [...] }`.
@@ -34,7 +36,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 |---|---|---|
 | `200` / `201` / `204` | — | Success; response payload mapped to domain models (`204` for `DELETE`). |
 | `400` / `422` | `BAD_REQUEST` | Displays read failure message with server `message`. |
-| `401` | `UNAUTHORIZED` | Displays authentication required message. |
+| `401` | `UNAUTHORIZED` | Clears the current login in every open tab and returns the user to the public factory page. |
 | `403` | `FORBIDDEN` | Displays permission denied message. |
 | `404` | `NOT_FOUND` | Single-record lookups resolve to `null` and show "Record not found" with a back link. |
 | `500`–`599` | `SERVER_ERROR` | Displays read failure alert (`role="alert"`), distinct from empty results. |
@@ -43,7 +45,17 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ## 3. Endpoints
 
-### 3.1 List All Factories
+### 3.1 Authentication
+
+- `GET /api/v1/auth/me`: return the authenticated user DTO; return `401` when the cookie is missing, expired, or invalid.
+- `POST /api/v1/auth/login`: accept `{ "username": "...", "password": "..." }`, set the JWT cookie, and return the authenticated user DTO.
+- `POST /api/v1/auth/register`: create the account, set the JWT cookie, and return the authenticated user DTO.
+- `POST /api/v1/auth/logout`: invalidate the session and expire the JWT cookie.
+- Authenticated user DTO fields: `user_id`, `username`, `display_name`, `role`, `owned_factory_ids`, `assigned_factory_ids`, and optional `job_title` / `telephone`.
+
+The mock data transport contains fixture data and does not issue, validate, or store authentication tokens. Authentication always uses the HTTP auth service.
+
+### 3.2 List All Factories
 
 - **Method & Path**: `GET /api/v1/factories`
 - **Route Key**: `API_ROUTES.factories.list()`
@@ -82,7 +94,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.2 Get Factory Detail
+### 3.3 Get Factory Detail
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId`
 - **Route Key**: `API_ROUTES.factories.detail(factoryId)`
@@ -105,7 +117,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.3 List Sale Records for a Factory
+### 3.4 List Sale Records for a Factory
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId/sales`
 - **Route Key**: `API_ROUTES.factories.sales(factoryId)`
@@ -144,7 +156,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.4 Get Exchange Detail
+### 3.5 Get Exchange Detail
 
 - **Method & Path**: `GET /api/v1/exchanges/:exchangeId`
 - **Route Key**: `API_ROUTES.exchanges.detail(exchangeId)`
@@ -164,7 +176,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.5 List Sensors for a Factory
+### 3.6 List Sensors for a Factory
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId/sensors`
 - **Route Key**: `API_ROUTES.factories.sensors(factoryId)`
@@ -188,7 +200,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.6 Get Sensor Detail
+### 3.7 Get Sensor Detail
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId`
 - **Route Key**: `API_ROUTES.factories.sensorDetail(factoryId, sensorId)`
@@ -210,7 +222,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 ---
 
-### 3.7 List Sensor Log Entries
+### 3.8 List Sensor Log Entries
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId/logs`
 - **Route Key**: `API_ROUTES.factories.sensorLogs(factoryId, sensorId)`
@@ -234,7 +246,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 
 ---
 
-### 3.8 List Employees for a Factory
+### 3.9 List Employees for a Factory
 
 - **Method & Path**: `GET /api/v1/factories/:factoryId/employees`
 - **Route Key**: `API_ROUTES.factories.employees(factoryId)`
@@ -258,7 +270,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 
 ---
 
-### 3.9 Sensor Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
+### 3.10 Sensor Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
 
 #### Create Sensor
 - **Method & Path**: `POST /api/v1/factories/:factoryId/sensors`
@@ -291,7 +303,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 
 ---
 
-### 3.10 Sensor Log Mutations (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
+### 3.11 Sensor Log Mutations (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
 
 #### Create Sensor Log Entry
 - **Method & Path**: `POST /api/v1/factories/:factoryId/sensors/:sensorId/logs`
@@ -309,7 +321,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 
 ---
 
-### 3.11 Sensor Anomalies (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
+### 3.12 Sensor Anomalies (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
 
 #### List Anomalies for a Sensor
 - **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId/anomalies`
@@ -349,7 +361,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 
 ---
 
-### 3.12 Employee Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
+### 3.13 Employee Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
 
 #### Create Employee Record
 - **Method & Path**: `POST /api/v1/factories/:factoryId/employees`

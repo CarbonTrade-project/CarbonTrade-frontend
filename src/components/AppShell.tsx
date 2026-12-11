@@ -7,6 +7,7 @@ export interface AppShellProps {
   readonly onGoToMyFactory: (factoryId: string) => void;
   readonly onGoToLogin: () => void;
   readonly onGoToRegister: () => void;
+  readonly onLogout: () => void;
   readonly children: ReactNode;
 }
 
@@ -15,6 +16,7 @@ export function AppShell({
   onGoToMyFactory,
   onGoToLogin,
   onGoToRegister,
+  onLogout,
   children,
 }: AppShellProps) {
   const queryService = useQueryService();
@@ -79,7 +81,7 @@ export function AppShell({
                     type="button"
                     className="auth-signout-button"
                     onClick={() => {
-                      void logout();
+                      void logout().catch(() => undefined).finally(onLogout);
                     }}
                   >
                     登出

@@ -1,6 +1,5 @@
 import type { EmployeeMembershipStore } from '../model/membershipStore';
 import {
-  type CreateFactoryRequestDto,
   createSampleQueryService,
   DEFAULT_SAMPLE_DATASET,
   type SampleDataset,
@@ -15,6 +14,7 @@ import {
   toSensorDetailsDto,
   toSensorLogEntryDto,
   type CreateAnomalyRequestDto,
+  type CreateFactoryRequestDto,
   type CreateEmployeeRequestDto,
   type CreateSensorLogRequestDto,
   type CreateSensorRequestDto,

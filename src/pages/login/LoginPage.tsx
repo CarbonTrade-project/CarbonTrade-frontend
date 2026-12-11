@@ -119,47 +119,6 @@ export function LoginPage({
         </div>
       </form>
 
-      <aside className="sample-accounts-panel" aria-label="範例帳戶">
-        <h2 className="section-heading">範例帳戶</h2>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">帳號</th>
-                <th scope="col">密碼</th>
-                <th scope="col">身分</th>
-                <th scope="col">權限範圍</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="numeric">owner1</td>
-                <td className="numeric">demo123</td>
-                <td>廠區負責人</td>
-                <td>管理 F-101（北港工廠）</td>
-              </tr>
-              <tr>
-                <td className="numeric">owner2</td>
-                <td className="numeric">demo123</td>
-                <td>廠區負責人</td>
-                <td>管理 F-102（台中組裝廠）</td>
-              </tr>
-              <tr>
-                <td className="numeric">emp1</td>
-                <td className="numeric">demo123</td>
-                <td>員工</td>
-                <td>隸屬 F-101（北港工廠）</td>
-              </tr>
-              <tr>
-                <td className="numeric">emp2</td>
-                <td className="numeric">demo123</td>
-                <td>員工</td>
-                <td>尚未隸屬工廠，可由負責人加入</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </aside>
     </section>
   );
 }

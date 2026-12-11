@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { createConfiguredFactoryQueryService } from './api/apiFactoryQueryService';
+import { createHttpAuthService } from './api/httpAuthService';
+import { getApiBaseUrl } from './api/apiRoutes';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { NotFoundMessage } from './components/QueryStateView';
@@ -9,9 +11,9 @@ import { AuthProvider } from './model/AuthContext';
 import type { AuthService } from './model/authInterface';
 import { QueryServiceProvider } from './model/QueryContext';
 import type { FactoryQueryService } from './model/queryInterface';
-import { defaultSampleAuthService } from './model/sampleAuthService';
 import {
   createFailingQueryService,
+  PAGINATION_SAMPLE_DATASET,
   SECONDARY_SAMPLE_DATASET,
 } from './model/sampleDataSource';
 import { EmployeeListPage } from './pages/employee-list/EmployeeListPage';
@@ -41,6 +43,14 @@ function resolveDefaultQueryService(): FactoryQueryService {
     });
   }
 
+  if (datasetParam === 'large') {
+    return createConfiguredFactoryQueryService({
+      mode: 'mock',
+      mockDataset: PAGINATION_SAMPLE_DATASET,
+      sourceLabel: '大量分頁測試資料（模擬 API）',
+    });
+  }
+
   if (datasetParam === 'error') {
     return createFailingQueryService();
   }
@@ -50,7 +60,17 @@ function resolveDefaultQueryService(): FactoryQueryService {
 
 function AppContent() {
   const nav = useFactoryNavigation();
-  const { route } = nav;
+  const { route, goToFactoryList } = nav;
+
+  useEffect(() => {
+    const returnToPublicPage = () => goToFactoryList();
+    window.addEventListener('carbontrade:unauthorized', returnToPublicPage);
+    window.addEventListener('carbontrade:remote-logout', returnToPublicPage);
+    return () => {
+      window.removeEventListener('carbontrade:unauthorized', returnToPublicPage);
+      window.removeEventListener('carbontrade:remote-logout', returnToPublicPage);
+    };
+  }, [goToFactoryList]);
 
   return (
     <AppShell
@@ -58,6 +78,7 @@ function AppContent() {
       onGoToMyFactory={nav.selectFactory}
       onGoToLogin={() => nav.goToLogin()}
       onGoToRegister={() => nav.goToRegister()}
+      onLogout={nav.goToFactoryList}
     >
       {route.page === 'factory-list' && (
         <FactoryListPage onSelectFactory={nav.selectFactory} />
@@ -202,7 +223,10 @@ export function App({ queryService, authService }: AppProps) {
     () => queryService ?? resolveDefaultQueryService(),
     [queryService],
   );
-  const activeAuthService = authService ?? defaultSampleAuthService;
+  const activeAuthService = useMemo(
+    () => authService ?? createHttpAuthService(getApiBaseUrl()),
+    [authService],
+  );
 
   return (
     <QueryServiceProvider service={activeService}>
