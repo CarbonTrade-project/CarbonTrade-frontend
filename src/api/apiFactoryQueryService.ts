@@ -5,12 +5,21 @@ import {
   type SampleDataset,
 } from '../model/sampleDataSource';
 import type {
+  AnomalyRecord,
+  CreateAnomalyInput,
+  CreateEmployeeInput,
+  CreateSensorInput,
+  CreateSensorLogInput,
   EmployeeRecord,
   ExchangeDetails,
   FactorySummary,
   SaleRecord,
   SensorDetails,
   SensorLogEntry,
+  UpdateAnomalyInput,
+  UpdateEmployeeInput,
+  UpdateSensorInput,
+  UpdateSensorLogInput,
 } from '../model/types';
 import {
   createApiClient,
@@ -18,12 +27,22 @@ import {
   type ApiClient,
 } from './apiClient';
 import {
+  mapAnomalyRecordDto,
   mapEmployeeRecordDto,
   mapExchangeDetailsDto,
   mapFactorySummaryDto,
   mapSaleRecordDto,
   mapSensorDetailsDto,
   mapSensorLogEntryDto,
+  toCreateAnomalyRequestDto,
+  toCreateEmployeeRequestDto,
+  toCreateSensorLogRequestDto,
+  toCreateSensorRequestDto,
+  toUpdateAnomalyRequestDto,
+  toUpdateEmployeeRequestDto,
+  toUpdateSensorLogRequestDto,
+  toUpdateSensorRequestDto,
+  type AnomalyRecordDto,
   type EmployeeRecordDto,
   type ExchangeDetailsDto,
   type FactorySummaryDto,
@@ -160,6 +179,23 @@ export function createApiFactoryQueryService(
       }
     },
 
+    async getAnomaliesBySensor(
+      factoryId: string,
+      sensorId: string,
+    ): Promise<readonly AnomalyRecord[]> {
+      try {
+        const response = await apiClient.get<ListResponseDto<AnomalyRecordDto>>(
+          API_ROUTES.factories.sensorAnomalies(factoryId, sensorId),
+        );
+        return response.items.map(mapAnomalyRecordDto);
+      } catch (error) {
+        if (isNotFoundError(error)) {
+          return [];
+        }
+        throw error;
+      }
+    },
+
     async getEmployeesByFactory(
       factoryId: string,
     ): Promise<readonly EmployeeRecord[]> {
@@ -174,6 +210,121 @@ export function createApiFactoryQueryService(
         }
         throw error;
       }
+    },
+
+    async createSensor(
+      factoryId: string,
+      input: CreateSensorInput,
+    ): Promise<SensorDetails> {
+      const dto = await apiClient.post<SensorDetailsDto>(
+        API_ROUTES.factories.sensors(factoryId),
+        toCreateSensorRequestDto(input),
+      );
+      return mapSensorDetailsDto(dto);
+    },
+
+    async updateSensor(
+      factoryId: string,
+      sensorId: string,
+      input: UpdateSensorInput,
+    ): Promise<SensorDetails> {
+      const dto = await apiClient.patch<SensorDetailsDto>(
+        API_ROUTES.factories.sensorDetail(factoryId, sensorId),
+        toUpdateSensorRequestDto(input),
+      );
+      return mapSensorDetailsDto(dto);
+    },
+
+    async deleteSensor(factoryId: string, sensorId: string): Promise<void> {
+      await apiClient.delete(
+        API_ROUTES.factories.sensorDetail(factoryId, sensorId),
+      );
+    },
+
+    async createSensorLog(
+      factoryId: string,
+      sensorId: string,
+      input: CreateSensorLogInput,
+    ): Promise<SensorLogEntry> {
+      const dto = await apiClient.post<SensorLogEntryDto>(
+        API_ROUTES.factories.sensorLogs(factoryId, sensorId),
+        toCreateSensorLogRequestDto(input),
+      );
+      return mapSensorLogEntryDto(dto);
+    },
+
+    async updateSensorLog(
+      factoryId: string,
+      sensorId: string,
+      logId: string,
+      input: UpdateSensorLogInput,
+    ): Promise<SensorLogEntry> {
+      const dto = await apiClient.patch<SensorLogEntryDto>(
+        API_ROUTES.factories.sensorLogDetail(factoryId, sensorId, logId),
+        toUpdateSensorLogRequestDto(input),
+      );
+      return mapSensorLogEntryDto(dto);
+    },
+
+    async createAnomaly(
+      factoryId: string,
+      sensorId: string,
+      input: CreateAnomalyInput,
+    ): Promise<AnomalyRecord> {
+      const dto = await apiClient.post<AnomalyRecordDto>(
+        API_ROUTES.factories.sensorAnomalies(factoryId, sensorId),
+        toCreateAnomalyRequestDto(input),
+      );
+      return mapAnomalyRecordDto(dto);
+    },
+
+    async updateAnomaly(
+      factoryId: string,
+      sensorId: string,
+      anomalyId: string,
+      input: UpdateAnomalyInput,
+    ): Promise<AnomalyRecord> {
+      const dto = await apiClient.patch<AnomalyRecordDto>(
+        API_ROUTES.factories.sensorAnomalyDetail(
+          factoryId,
+          sensorId,
+          anomalyId,
+        ),
+        toUpdateAnomalyRequestDto(input),
+      );
+      return mapAnomalyRecordDto(dto);
+    },
+
+    async createEmployee(
+      factoryId: string,
+      input: CreateEmployeeInput,
+    ): Promise<EmployeeRecord> {
+      const dto = await apiClient.post<EmployeeRecordDto>(
+        API_ROUTES.factories.employees(factoryId),
+        toCreateEmployeeRequestDto(input),
+      );
+      return mapEmployeeRecordDto(dto);
+    },
+
+    async updateEmployee(
+      factoryId: string,
+      employeeId: string,
+      input: UpdateEmployeeInput,
+    ): Promise<EmployeeRecord> {
+      const dto = await apiClient.patch<EmployeeRecordDto>(
+        API_ROUTES.factories.employeeDetail(factoryId, employeeId),
+        toUpdateEmployeeRequestDto(input),
+      );
+      return mapEmployeeRecordDto(dto);
+    },
+
+    async deleteEmployee(
+      factoryId: string,
+      employeeId: string,
+    ): Promise<void> {
+      await apiClient.delete(
+        API_ROUTES.factories.employeeDetail(factoryId, employeeId),
+      );
     },
   };
 }

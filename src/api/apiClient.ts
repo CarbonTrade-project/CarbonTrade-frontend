@@ -37,6 +37,15 @@ export interface ApiClient {
     body?: unknown,
     headers?: Readonly<Record<string, string>>,
   ): Promise<T>;
+  patch<T>(
+    path: string,
+    body?: unknown,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
+  delete<T = void>(
+    path: string,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -157,6 +166,19 @@ export function createApiClient(transport: ApiTransport): ApiClient {
       headers?: Readonly<Record<string, string>>,
     ) {
       return request<T>({ method: 'POST', path, body, headers });
+    },
+    patch<T>(
+      path: string,
+      body?: unknown,
+      headers?: Readonly<Record<string, string>>,
+    ) {
+      return request<T>({ method: 'PATCH', path, body, headers });
+    },
+    delete<T = void>(
+      path: string,
+      headers?: Readonly<Record<string, string>>,
+    ) {
+      return request<T>({ method: 'DELETE', path, headers });
     },
   };
 }

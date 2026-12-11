@@ -32,7 +32,7 @@ Non-2xx responses SHOULD return a JSON error body matching:
 
 | HTTP Status | Client Error Code (`ApiError.code`) | Front-End Behavior |
 |---|---|---|
-| `200` | — | Success; response payload mapped to domain models. |
+| `200` / `201` / `204` | — | Success; response payload mapped to domain models (`204` for `DELETE`). |
 | `400` / `422` | `BAD_REQUEST` | Displays read failure message with server `message`. |
 | `401` | `UNAUTHORIZED` | Displays authentication required message. |
 | `403` | `FORBIDDEN` | Displays permission denied message. |
@@ -249,11 +249,127 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
       "factory_id": "F-101",
       "name": "Lin Mei-Hua",
       "job_title": "Plant Operations Manager",
-      "telephone": "02-2718-4401"
+      "telephone": "02-2718-4401",
+      "is_company_employee": true
     }
   ]
 }
 ```
+
+---
+
+### 3.9 Sensor Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
+
+#### Create Sensor
+- **Method & Path**: `POST /api/v1/factories/:factoryId/sensors`
+- **Route Key**: `API_ROUTES.factories.sensors(factoryId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Request Body**:
+```json
+{
+  "sensor_id": "S-109",
+  "manufacturer": "Siemens",
+  "model": "QPA2062-CO2",
+  "measurement_range": "0–2,000 ppm CO2",
+  "notes": "Exhaust stack backup probe"
+}
+```
+- **Response (`201 Created`)**: `SensorDetailsDto`. Returns `400` if `sensor_id` already exists in `:factoryId` or required fields are blank.
+
+#### Update Sensor
+- **Method & Path**: `PATCH /api/v1/factories/:factoryId/sensors/:sensorId`
+- **Route Key**: `API_ROUTES.factories.sensorDetail(factoryId, sensorId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Request Body**: `{ "manufacturer", "model", "measurement_range", "notes" }`
+- **Response (`200 OK`)**: Updated `SensorDetailsDto`.
+
+#### Delete Sensor
+- **Method & Path**: `DELETE /api/v1/factories/:factoryId/sensors/:sensorId`
+- **Route Key**: `API_ROUTES.factories.sensorDetail(factoryId, sensorId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Response (`204 No Content`)**.
+
+---
+
+### 3.10 Sensor Log Mutations (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
+
+#### Create Sensor Log Entry
+- **Method & Path**: `POST /api/v1/factories/:factoryId/sensors/:sensorId/logs`
+- **Route Key**: `API_ROUTES.factories.sensorLogs(factoryId, sensorId)`
+- **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
+- **Request Body**: `{ "timestamp": "2026-12-05 10:00", "text": "Routine check complete." }`
+- **Response (`201 Created`)**: `SensorLogEntryDto`. Returns `400` if `timestamp` or `text` is blank.
+
+#### Update Sensor Log Entry
+- **Method & Path**: `PATCH /api/v1/factories/:factoryId/sensors/:sensorId/logs/:logId`
+- **Route Key**: `API_ROUTES.factories.sensorLogDetail(factoryId, sensorId, logId)`
+- **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
+- **Request Body**: `{ "timestamp": "2026-12-05 10:15", "text": "Updated log content." }`
+- **Response (`200 OK`)**: Updated `SensorLogEntryDto`.
+
+---
+
+### 3.11 Sensor Anomalies (Assigned Employee or Factory Owner — `403 Forbidden` otherwise)
+
+#### List Anomalies for a Sensor
+- **Method & Path**: `GET /api/v1/factories/:factoryId/sensors/:sensorId/anomalies`
+- **Route Key**: `API_ROUTES.factories.sensorAnomalies(factoryId, sensorId)`
+- **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
+- **Response (`200 OK`)**:
+```json
+{
+  "items": [
+    {
+      "anomaly_id": "ANM-101",
+      "factory_id": "F-101",
+      "sensor_id": "S-101",
+      "type": "CO2 Exhaust Spike",
+      "description": "Exhaust concentration peaked at 612 ppm during furnace shift change.",
+      "resolution_status": "unresolved",
+      "log_ids": ["LOG-101-2"],
+      "handler_employee_ids": []
+    }
+  ]
+}
+```
+
+#### Create Anomaly
+- **Method & Path**: `POST /api/v1/factories/:factoryId/sensors/:sensorId/anomalies`
+- **Route Key**: `API_ROUTES.factories.sensorAnomalies(factoryId, sensorId)`
+- **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
+- **Request Body**: `{ "type", "description", "log_ids": ["LOG-101-2"], "handler_employee_ids"?: [] }`
+- **Response (`201 Created`)**: `AnomalyRecordDto` with initial `resolution_status: "unresolved"`.
+
+#### Update Anomaly / Confirm Resolution
+- **Method & Path**: `PATCH /api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId`
+- **Route Key**: `API_ROUTES.factories.sensorAnomalyDetail(factoryId, sensorId, anomalyId)`
+- **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
+- **Request Body**: Partial `{ "type"?, "description"?, "resolution_status"?: "unresolved" | "in-progress" | "resolved", "log_ids"?, "handler_employee_ids"? }`
+- **Response (`200 OK`)**: Updated `AnomalyRecordDto`.
+
+---
+
+### 3.12 Employee Mutations (Factory Owner Only — `403 Forbidden` for Employees / Non-Owners)
+
+#### Create Employee Record
+- **Method & Path**: `POST /api/v1/factories/:factoryId/employees`
+- **Route Key**: `API_ROUTES.factories.employees(factoryId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Request Body**: `{ "employee_id"?: "E-105", "name", "job_title", "telephone", "is_company_employee": true }`
+- **Response (`201 Created`)**: `EmployeeRecordDto`.
+
+#### Update Employee Record
+- **Method & Path**: `PATCH /api/v1/factories/:factoryId/employees/:employeeId`
+- **Route Key**: `API_ROUTES.factories.employeeDetail(factoryId, employeeId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Request Body**: `{ "name", "job_title", "telephone", "is_company_employee": false }`
+- **Response (`200 OK`)**: Updated `EmployeeRecordDto`.
+
+#### Delete Employee Record
+- **Method & Path**: `DELETE /api/v1/factories/:factoryId/employees/:employeeId`
+- **Route Key**: `API_ROUTES.factories.employeeDetail(factoryId, employeeId)`
+- **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
+- **Response (`204 No Content`)**. Removes employee from the factory and revokes factory access if linked to an Employee account.
 
 ---
 

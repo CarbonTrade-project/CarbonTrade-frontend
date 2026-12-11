@@ -12,7 +12,14 @@ export const API_ROUTE_TEMPLATES = {
   factorySensors: '/api/v1/factories/:factoryId/sensors',
   factorySensorDetail: '/api/v1/factories/:factoryId/sensors/:sensorId',
   factorySensorLogs: '/api/v1/factories/:factoryId/sensors/:sensorId/logs',
+  factorySensorLogDetail:
+    '/api/v1/factories/:factoryId/sensors/:sensorId/logs/:logId',
+  factorySensorAnomalies:
+    '/api/v1/factories/:factoryId/sensors/:sensorId/anomalies',
+  factorySensorAnomalyDetail:
+    '/api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId',
   factoryEmployees: '/api/v1/factories/:factoryId/employees',
+  factoryEmployeeDetail: '/api/v1/factories/:factoryId/employees/:employeeId',
 } as const;
 
 export function buildRoutePath(
@@ -74,8 +81,34 @@ export const API_ROUTES = {
         factoryId,
         sensorId,
       }),
+    sensorLogDetail: (factoryId: string, sensorId: string, logId: string) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factorySensorLogDetail, {
+        factoryId,
+        sensorId,
+        logId,
+      }),
+    sensorAnomalies: (factoryId: string, sensorId: string) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factorySensorAnomalies, {
+        factoryId,
+        sensorId,
+      }),
+    sensorAnomalyDetail: (
+      factoryId: string,
+      sensorId: string,
+      anomalyId: string,
+    ) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factorySensorAnomalyDetail, {
+        factoryId,
+        sensorId,
+        anomalyId,
+      }),
     employees: (factoryId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployees, { factoryId }),
+    employeeDetail: (factoryId: string, employeeId: string) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployeeDetail, {
+        factoryId,
+        employeeId,
+      }),
   },
   exchanges: {
     detail: (exchangeId: string) =>

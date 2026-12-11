@@ -1,21 +1,40 @@
+import { useCallback, useState } from 'react';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
+import { useAuth } from '../../model/authContextDef';
+import { canManageFactoryAssets } from '../../model/authTypes';
 import { useQueryService } from '../../model/queryServiceContext';
-import type { FactorySummary, QueryState, SensorDetails } from '../../model/types';
+import type {
+  FactorySummary,
+  QueryState,
+  SensorDetails,
+  UpdateSensorInput,
+} from '../../model/types';
 
 export interface SensorDetailsPageData {
   readonly factory: FactorySummary;
   readonly sensor: SensorDetails;
 }
 
+export interface SensorDetailsControllerResult {
+  readonly queryState: QueryState<SensorDetailsPageData>;
+  readonly canManageSensors: boolean;
+  updateSensor: (input: UpdateSensorInput) => Promise<void>;
+  deleteSensor: () => Promise<void>;
+}
+
 export function useSensorDetailsController(
   factoryId: string,
   sensorId: string,
-): QueryState<SensorDetailsPageData> {
+): SensorDetailsControllerResult {
   const queryService = useQueryService();
+  const { currentUser } = useAuth();
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  return useAsyncQuery<SensorDetailsPageData>(
+  const canManageSensors = canManageFactoryAssets(currentUser, factoryId);
+
+  const queryState = useAsyncQuery<SensorDetailsPageData>(
     queryService,
-    `sensor-details:${factoryId}:${sensorId}`,
+    `sensor-details:${factoryId}:${sensorId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, sensor] = await Promise.all([
         queryService.getFactoryById(factoryId),
@@ -42,4 +61,33 @@ export function useSensorDetailsController(
       };
     },
   );
+
+  const updateSensor = useCallback(
+    async (input: UpdateSensorInput): Promise<void> => {
+      if (!canManageSensors) {
+        throw new Error(
+          'Only the Factory Owner of this factory can edit sensors.',
+        );
+      }
+      await queryService.updateSensor(factoryId, sensorId, input);
+      setRefreshTick((tick) => tick + 1);
+    },
+    [canManageSensors, queryService, factoryId, sensorId],
+  );
+
+  const deleteSensor = useCallback(async (): Promise<void> => {
+    if (!canManageSensors) {
+      throw new Error(
+        'Only the Factory Owner of this factory can delete sensors.',
+      );
+    }
+    await queryService.deleteSensor(factoryId, sensorId);
+  }, [canManageSensors, queryService, factoryId, sensorId]);
+
+  return {
+    queryState,
+    canManageSensors,
+    updateSensor,
+    deleteSensor,
+  };
 }

@@ -27,6 +27,30 @@ export function canAccessFactoryInternalData(
   return user.assignedFactoryIds.includes(factoryId);
 }
 
+/**
+ * Assigned Employee OR Owner of the factory can create/edit sensor logs and
+ * inspect/create/resolve anomalies for that factory.
+ */
+export function canOperateFactoryLogs(
+  user: AuthUser | null,
+  factoryId: string,
+): boolean {
+  return canAccessFactoryInternalData(user, factoryId);
+}
+
+/**
+ * Only the Factory Owner of the factory can manage sensors (create/edit/delete)
+ * and employee records (create/add/edit/remove).
+ */
+export function canManageFactoryAssets(
+  user: AuthUser | null,
+  factoryId: string,
+): boolean {
+  return Boolean(
+    user && user.role === 'owner' && user.ownedFactoryIds.includes(factoryId),
+  );
+}
+
 export interface LoginInput {
   readonly username: string;
   readonly password: string;

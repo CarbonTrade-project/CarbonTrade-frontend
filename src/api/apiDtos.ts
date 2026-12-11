@@ -1,4 +1,10 @@
 import type {
+  AnomalyRecord,
+  AnomalyResolutionStatus,
+  CreateAnomalyInput,
+  CreateEmployeeInput,
+  CreateSensorInput,
+  CreateSensorLogInput,
   EmployeeRecord,
   ExchangeDetails,
   FactorySummary,
@@ -7,6 +13,10 @@ import type {
   SaleRecord,
   SensorDetails,
   SensorLogEntry,
+  UpdateAnomalyInput,
+  UpdateEmployeeInput,
+  UpdateSensorInput,
+  UpdateSensorLogInput,
 } from '../model/types';
 
 export interface ListResponseDto<T> {
@@ -60,12 +70,79 @@ export interface SensorLogEntryDto {
   readonly text: string;
 }
 
+export interface AnomalyRecordDto {
+  readonly anomaly_id: string;
+  readonly factory_id: string;
+  readonly sensor_id: string;
+  readonly type: string;
+  readonly description: string;
+  readonly resolution_status: AnomalyResolutionStatus;
+  readonly log_ids: readonly string[];
+  readonly handler_employee_ids: readonly string[];
+}
+
+export interface CreateSensorRequestDto {
+  readonly sensor_id: string;
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly measurement_range: string;
+  readonly notes: string;
+}
+
+export interface UpdateSensorRequestDto {
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly measurement_range: string;
+  readonly notes: string;
+}
+
+export interface CreateSensorLogRequestDto {
+  readonly timestamp: string;
+  readonly text: string;
+}
+
+export interface UpdateSensorLogRequestDto {
+  readonly timestamp: string;
+  readonly text: string;
+}
+
+export interface CreateAnomalyRequestDto {
+  readonly type: string;
+  readonly description: string;
+  readonly log_ids: readonly string[];
+  readonly handler_employee_ids?: readonly string[];
+}
+
+export interface UpdateAnomalyRequestDto {
+  readonly type?: string;
+  readonly description?: string;
+  readonly resolution_status?: AnomalyResolutionStatus;
+  readonly log_ids?: readonly string[];
+  readonly handler_employee_ids?: readonly string[];
+}
+
+export interface CreateEmployeeRequestDto {
+  readonly employee_id?: string;
+  readonly name: string;
+  readonly job_title: string;
+  readonly telephone: string;
+  readonly is_company_employee: boolean;
+}
+
+export interface UpdateEmployeeRequestDto {
+  readonly name: string;
+  readonly job_title: string;
+  readonly telephone: string;
+  readonly is_company_employee: boolean;
+}
+
 export interface EmployeeRecordDto {
   readonly employee_id: string;
   readonly factory_id: string;
   readonly name: string;
   readonly job_title: string;
   readonly telephone: string;
+  readonly is_company_employee?: boolean;
 }
 
 export function mapLatestSaleSummaryDto(
@@ -132,6 +209,19 @@ export function mapSensorLogEntryDto(dto: SensorLogEntryDto): SensorLogEntry {
   };
 }
 
+export function mapAnomalyRecordDto(dto: AnomalyRecordDto): AnomalyRecord {
+  return {
+    id: dto.anomaly_id,
+    factoryId: dto.factory_id,
+    sensorId: dto.sensor_id,
+    type: dto.type,
+    description: dto.description,
+    resolutionStatus: dto.resolution_status,
+    logIds: [...dto.log_ids],
+    handlerEmployeeIds: [...dto.handler_employee_ids],
+  };
+}
+
 export function mapEmployeeRecordDto(dto: EmployeeRecordDto): EmployeeRecord {
   return {
     id: dto.employee_id,
@@ -139,6 +229,7 @@ export function mapEmployeeRecordDto(dto: EmployeeRecordDto): EmployeeRecord {
     name: dto.name,
     jobTitle: dto.job_title,
     telephone: dto.telephone,
+    isCompanyEmployee: dto.is_company_employee ?? true,
   };
 }
 
@@ -199,6 +290,114 @@ export function toSensorLogEntryDto(model: SensorLogEntry): SensorLogEntryDto {
   };
 }
 
+export function toAnomalyRecordDto(model: AnomalyRecord): AnomalyRecordDto {
+  return {
+    anomaly_id: model.id,
+    factory_id: model.factoryId,
+    sensor_id: model.sensorId,
+    type: model.type,
+    description: model.description,
+    resolution_status: model.resolutionStatus,
+    log_ids: [...model.logIds],
+    handler_employee_ids: [...model.handlerEmployeeIds],
+  };
+}
+
+export function toCreateSensorRequestDto(
+  input: CreateSensorInput,
+): CreateSensorRequestDto {
+  return {
+    sensor_id: input.id,
+    manufacturer: input.manufacturer,
+    model: input.model,
+    measurement_range: input.measurementRange,
+    notes: input.notes,
+  };
+}
+
+export function toUpdateSensorRequestDto(
+  input: UpdateSensorInput,
+): UpdateSensorRequestDto {
+  return {
+    manufacturer: input.manufacturer,
+    model: input.model,
+    measurement_range: input.measurementRange,
+    notes: input.notes,
+  };
+}
+
+export function toCreateSensorLogRequestDto(
+  input: CreateSensorLogInput,
+): CreateSensorLogRequestDto {
+  return {
+    timestamp: input.timestamp,
+    text: input.text,
+  };
+}
+
+export function toUpdateSensorLogRequestDto(
+  input: UpdateSensorLogInput,
+): UpdateSensorLogRequestDto {
+  return {
+    timestamp: input.timestamp,
+    text: input.text,
+  };
+}
+
+export function toCreateAnomalyRequestDto(
+  input: CreateAnomalyInput,
+): CreateAnomalyRequestDto {
+  return {
+    type: input.type,
+    description: input.description,
+    log_ids: [...input.logIds],
+    ...(input.handlerEmployeeIds
+      ? { handler_employee_ids: [...input.handlerEmployeeIds] }
+      : {}),
+  };
+}
+
+export function toUpdateAnomalyRequestDto(
+  input: UpdateAnomalyInput,
+): UpdateAnomalyRequestDto {
+  return {
+    ...(input.type !== undefined ? { type: input.type } : {}),
+    ...(input.description !== undefined
+      ? { description: input.description }
+      : {}),
+    ...(input.resolutionStatus !== undefined
+      ? { resolution_status: input.resolutionStatus }
+      : {}),
+    ...(input.logIds !== undefined ? { log_ids: [...input.logIds] } : {}),
+    ...(input.handlerEmployeeIds !== undefined
+      ? { handler_employee_ids: [...input.handlerEmployeeIds] }
+      : {}),
+  };
+}
+
+export function toCreateEmployeeRequestDto(
+  input: CreateEmployeeInput,
+): CreateEmployeeRequestDto {
+  return {
+    ...(input.id !== undefined ? { employee_id: input.id } : {}),
+    name: input.name,
+    job_title: input.jobTitle,
+    telephone: input.telephone,
+    is_company_employee: input.isCompanyEmployee,
+  };
+}
+
+export function toUpdateEmployeeRequestDto(
+  input: UpdateEmployeeInput,
+): UpdateEmployeeRequestDto {
+  return {
+    name: input.name,
+    job_title: input.jobTitle,
+    telephone: input.telephone,
+    is_company_employee: input.isCompanyEmployee,
+  };
+}
+
 export function toEmployeeRecordDto(model: EmployeeRecord): EmployeeRecordDto {
   return {
     employee_id: model.id,
@@ -206,5 +405,6 @@ export function toEmployeeRecordDto(model: EmployeeRecord): EmployeeRecordDto {
     name: model.name,
     job_title: model.jobTitle,
     telephone: model.telephone,
+    is_company_employee: model.isCompanyEmployee,
   };
 }

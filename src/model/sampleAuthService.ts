@@ -63,11 +63,16 @@ const SEED_ACCOUNTS: readonly StoredAccount[] = [
 ];
 
 function mergeFactoryIds(
+  employeeId: string,
   baseIds: readonly string[],
-  dynamicIds: readonly string[],
+  membershipStore: EmployeeMembershipStore,
 ): readonly string[] {
-  const merged = new Set<string>(baseIds);
-  for (const id of dynamicIds) {
+  const merged = new Set<string>(
+    baseIds.filter(
+      (factoryId) => !membershipStore.isEmployeeRemoved(factoryId, employeeId),
+    ),
+  );
+  for (const id of membershipStore.getFactoryIdsByEmployee(employeeId)) {
     merged.add(id);
   }
   return [...merged];
@@ -84,8 +89,9 @@ function toPublicUser(
     role: account.role,
     ownedFactoryIds: [...account.ownedFactoryIds],
     assignedFactoryIds: mergeFactoryIds(
+      account.id,
       account.assignedFactoryIds,
-      membershipStore.getFactoryIdsByEmployee(account.id),
+      membershipStore,
     ),
     jobTitle: account.jobTitle,
     telephone: account.telephone,
@@ -154,8 +160,9 @@ export function createSampleAuthService(
       return {
         ...currentUser,
         assignedFactoryIds: mergeFactoryIds(
+          currentUser.id,
           currentUser.assignedFactoryIds,
-          membershipStore.getFactoryIdsByEmployee(currentUser.id),
+          membershipStore,
         ),
       };
     },
@@ -258,18 +265,24 @@ export function createSampleAuthService(
       factoryId: string,
     ): Promise<readonly AuthUser[]> {
       return accounts
-        .filter(
-          (account) =>
-            account.role === 'employee' &&
-            !account.assignedFactoryIds.includes(factoryId) &&
-            !membershipStore.hasEmployee(factoryId, account.id),
-        )
+        .filter((account) => {
+          if (account.role !== 'employee') {
+            return false;
+          }
+          const assigned = mergeFactoryIds(
+            account.id,
+            account.assignedFactoryIds,
+            membershipStore,
+          );
+          return !assigned.includes(factoryId);
+        })
         .map((account) => toPublicUser(account, membershipStore));
     },
 
     async addEmployeeToFactory(
       factoryId: string,
       employeeUserId: string,
+      isCompanyEmployee = true,
     ): Promise<EmployeeRecord> {
       if (!currentUser) {
         throw new Error('You must sign in to manage factory employees.');
@@ -291,10 +304,12 @@ export function createSampleAuthService(
         throw new Error('Selected employee account does not exist.');
       }
 
-      if (
-        targetAccount.assignedFactoryIds.includes(factoryId) ||
-        membershipStore.hasEmployee(factoryId, targetAccount.id)
-      ) {
+      const assigned = mergeFactoryIds(
+        targetAccount.id,
+        targetAccount.assignedFactoryIds,
+        membershipStore,
+      );
+      if (assigned.includes(factoryId)) {
         throw new Error(
           `${targetAccount.displayName} is already assigned to this factory.`,
         );
@@ -306,6 +321,7 @@ export function createSampleAuthService(
         name: targetAccount.displayName,
         jobTitle: targetAccount.jobTitle ?? 'Factory Employee',
         telephone: targetAccount.telephone ?? '—',
+        isCompanyEmployee,
       };
       membershipStore.addEmployee(record);
       return record;

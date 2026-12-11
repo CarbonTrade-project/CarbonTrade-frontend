@@ -21,8 +21,14 @@ export function EmployeeListPage({
   onBackToFactories,
   onSelectTab,
 }: EmployeeListPageProps) {
-  const { queryState, canManageEmployees, addEmployee } =
-    useEmployeeListController(factoryId);
+  const {
+    queryState,
+    canManageEmployees,
+    addEmployee,
+    createEmployee,
+    updateEmployee,
+    deleteEmployee,
+  } = useEmployeeListController(factoryId);
 
   const backToFactoryList = {
     label: 'Back to factory list',
@@ -87,6 +93,7 @@ export function EmployeeListPage({
             factoryName={factory.name}
             availableEmployees={availableEmployees}
             onAddEmployee={addEmployee}
+            onCreateEmployee={createEmployee}
           />
         )}
 
@@ -96,7 +103,12 @@ export function EmployeeListPage({
             description={`${factory.name} has no employee contact records.`}
           />
         ) : (
-          <EmployeeTable employees={employees} />
+          <EmployeeTable
+            employees={employees}
+            canManage={canManageEmployees}
+            onUpdateEmployee={updateEmployee}
+            onDeleteEmployee={deleteEmployee}
+          />
         )}
       </div>
     </section>

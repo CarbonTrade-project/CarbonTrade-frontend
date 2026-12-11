@@ -125,6 +125,112 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
       status: 405,
     });
   });
+
+  it('supports sensor, sensor-log, anomaly, and employee mutations through mock API without mutating global seed', async () => {
+    const service = createConfiguredFactoryQueryService({ mode: 'mock' });
+
+    // Sensor CRUD
+    const createdSensor = await service.createSensor('F-101', {
+      id: 'S-109',
+      manufacturer: 'Bosch',
+      model: 'BME688',
+      measurementRange: '0–1,000 ppm VOC',
+      notes: 'Docking bay trial probe',
+    });
+    expect(createdSensor).toMatchObject({ id: 'S-109', factoryId: 'F-101' });
+
+    await expect(
+      service.createSensor('F-101', {
+        id: 'S-109',
+        manufacturer: 'Bosch',
+        model: 'BME688',
+        measurementRange: '0–1,000 ppm VOC',
+        notes: '',
+      }),
+    ).rejects.toMatchObject({ name: 'ApiError', status: 400 });
+
+    const updatedSensor = await service.updateSensor('F-101', 'S-109', {
+      manufacturer: 'Bosch',
+      model: 'BME688-Pro',
+      measurementRange: '0–2,000 ppm VOC',
+      notes: 'Recalibrated',
+    });
+    expect(updatedSensor.model).toBe('BME688-Pro');
+
+    await service.deleteSensor('F-101', 'S-109');
+    expect(await service.getSensorById('F-101', 'S-109')).toBeNull();
+
+    // Sensor log create & update
+    const createdLog = await service.createSensorLog('F-101', 'S-101', {
+      timestamp: '2026-12-05 10:00',
+      text: 'Manual stack inspection completed.',
+    });
+    expect(createdLog.text).toBe('Manual stack inspection completed.');
+
+    const updatedLog = await service.updateSensorLog(
+      'F-101',
+      'S-101',
+      createdLog.id,
+      {
+        timestamp: '2026-12-05 10:15',
+        text: 'Manual stack inspection completed with clean reading.',
+      },
+    );
+    expect(updatedLog.text).toContain('clean reading');
+
+    // Anomalies query, create & update resolution
+    const seededAnomalies = await service.getAnomaliesBySensor('F-101', 'S-101');
+    expect(seededAnomalies.length).toBeGreaterThanOrEqual(3);
+    expect(seededAnomalies.map((a) => a.resolutionStatus)).toEqual(
+      expect.arrayContaining(['unresolved', 'in-progress', 'resolved']),
+    );
+
+    const createdAnomaly = await service.createAnomaly('F-101', 'S-101', {
+      type: 'Temperature Drift',
+      description: 'Exhaust probe reading 4C above reference.',
+      logIds: [createdLog.id],
+    });
+    expect(createdAnomaly.resolutionStatus).toBe('unresolved');
+
+    const resolvedAnomaly = await service.updateAnomaly(
+      'F-101',
+      'S-101',
+      createdAnomaly.id,
+      {
+        resolutionStatus: 'resolved',
+        handlerEmployeeIds: ['USR-EMP-1'],
+      },
+    );
+    expect(resolvedAnomaly.resolutionStatus).toBe('resolved');
+    expect(resolvedAnomaly.handlerEmployeeIds).toEqual(['USR-EMP-1']);
+
+    // Employee create, update (including isCompanyEmployee), delete
+    const createdEmp = await service.createEmployee('F-101', {
+      name: 'Lin External',
+      jobTitle: 'External Auditor',
+      telephone: '02-2718-9999',
+      isCompanyEmployee: false,
+    });
+    expect(createdEmp.isCompanyEmployee).toBe(false);
+
+    const updatedEmp = await service.updateEmployee('F-101', createdEmp.id, {
+      name: 'Lin Internal',
+      jobTitle: 'Senior Auditor',
+      telephone: '02-2718-9998',
+      isCompanyEmployee: true,
+    });
+    expect(updatedEmp.isCompanyEmployee).toBe(true);
+    expect(updatedEmp.name).toBe('Lin Internal');
+
+    await service.deleteEmployee('F-101', createdEmp.id);
+    const remainingEmployees = await service.getEmployeesByFactory('F-101');
+    expect(remainingEmployees.some((e) => e.id === createdEmp.id)).toBe(false);
+
+    // Fresh service instance still has untouched seed data
+    const freshService = createConfiguredFactoryQueryService({ mode: 'mock' });
+    const freshLogs = await freshService.getSensorLog('F-101', 'S-101');
+    expect(freshLogs.some((l) => l.id === createdLog.id)).toBe(false);
+  });
 });
 
 describe('Live Fetch Transport & ApiClient', () => {

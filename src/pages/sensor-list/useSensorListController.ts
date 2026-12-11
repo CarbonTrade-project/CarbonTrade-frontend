@@ -1,7 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
+import { useAuth } from '../../model/authContextDef';
+import { canManageFactoryAssets } from '../../model/authTypes';
 import { useQueryService } from '../../model/queryServiceContext';
-import type { FactorySummary, QueryState, SensorDetails } from '../../model/types';
+import type {
+  CreateSensorInput,
+  FactorySummary,
+  QueryState,
+  SensorDetails,
+} from '../../model/types';
 
 export interface SensorListPageData {
   readonly factory: FactorySummary;
@@ -13,12 +20,16 @@ export interface SensorListControllerResult {
   readonly sensorIdQuery: string;
   readonly setSensorIdQuery: (query: string) => void;
   readonly filteredSensors: readonly SensorDetails[];
+  readonly canManageSensors: boolean;
+  createSensor: (input: CreateSensorInput) => Promise<void>;
 }
 
 export function useSensorListController(
   factoryId: string,
 ): SensorListControllerResult {
   const queryService = useQueryService();
+  const { currentUser } = useAuth();
+  const [refreshTick, setRefreshTick] = useState(0);
   const [filterState, setFilterState] = useState<{
     readonly factoryId: string;
     readonly query: string;
@@ -26,6 +37,8 @@ export function useSensorListController(
     factoryId,
     query: '',
   });
+
+  const canManageSensors = canManageFactoryAssets(currentUser, factoryId);
 
   // Automatically clears the sensor ID filter when factoryId changes.
   const sensorIdQuery =
@@ -37,7 +50,7 @@ export function useSensorListController(
 
   const queryState = useAsyncQuery<SensorListPageData>(
     queryService,
-    `sensor-list:${factoryId}`,
+    `sensor-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, sensors] = await Promise.all([
         queryService.getFactoryById(factoryId),
@@ -56,6 +69,19 @@ export function useSensorListController(
         data: { factory, sensors },
       };
     },
+  );
+
+  const createSensor = useCallback(
+    async (input: CreateSensorInput): Promise<void> => {
+      if (!canManageSensors) {
+        throw new Error(
+          'Only the Factory Owner of this factory can add sensors.',
+        );
+      }
+      await queryService.createSensor(factoryId, input);
+      setRefreshTick((tick) => tick + 1);
+    },
+    [canManageSensors, queryService, factoryId],
   );
 
   const sensors = useMemo<readonly SensorDetails[]>(
@@ -78,5 +104,7 @@ export function useSensorListController(
     sensorIdQuery,
     setSensorIdQuery,
     filteredSensors,
+    canManageSensors,
+    createSensor,
   };
 }

@@ -48,12 +48,81 @@ export interface SensorLogEntry {
   readonly text: string;
 }
 
+export type AnomalyResolutionStatus = 'unresolved' | 'in-progress' | 'resolved';
+
+export interface AnomalyRecord {
+  readonly id: string;
+  readonly factoryId: string;
+  readonly sensorId: string;
+  readonly type: string;
+  readonly description: string;
+  readonly resolutionStatus: AnomalyResolutionStatus;
+  readonly logIds: readonly string[];
+  readonly handlerEmployeeIds: readonly string[];
+}
+
 export interface EmployeeRecord {
   readonly id: string;
   readonly factoryId: string;
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
+  readonly isCompanyEmployee: boolean;
+}
+
+export interface CreateSensorInput {
+  readonly id: string;
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly measurementRange: string;
+  readonly notes: string;
+}
+
+export interface UpdateSensorInput {
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly measurementRange: string;
+  readonly notes: string;
+}
+
+export interface CreateSensorLogInput {
+  readonly timestamp: string;
+  readonly text: string;
+}
+
+export interface UpdateSensorLogInput {
+  readonly timestamp: string;
+  readonly text: string;
+}
+
+export interface CreateAnomalyInput {
+  readonly type: string;
+  readonly description: string;
+  readonly logIds: readonly string[];
+  readonly handlerEmployeeIds?: readonly string[];
+}
+
+export interface UpdateAnomalyInput {
+  readonly type?: string;
+  readonly description?: string;
+  readonly resolutionStatus?: AnomalyResolutionStatus;
+  readonly logIds?: readonly string[];
+  readonly handlerEmployeeIds?: readonly string[];
+}
+
+export interface CreateEmployeeInput {
+  readonly id?: string;
+  readonly name: string;
+  readonly jobTitle: string;
+  readonly telephone: string;
+  readonly isCompanyEmployee: boolean;
+}
+
+export interface UpdateEmployeeInput {
+  readonly name: string;
+  readonly jobTitle: string;
+  readonly telephone: string;
+  readonly isCompanyEmployee: boolean;
 }
 
 export type QueryState<T> =

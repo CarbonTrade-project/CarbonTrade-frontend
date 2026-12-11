@@ -6,6 +6,7 @@ import {
   ReadErrorMessage,
 } from '../../components/QueryStateView';
 import type { FactoryTab } from '../../controller/navigation';
+import { AddSensorForm } from './AddSensorForm';
 import { SensorIdFilter } from './SensorIdFilter';
 import { SensorTable } from './SensorTable';
 import { useSensorListController } from './useSensorListController';
@@ -23,8 +24,14 @@ export function SensorListPage({
   onSelectTab,
   onOpenSensor,
 }: SensorListPageProps) {
-  const { queryState, sensorIdQuery, setSensorIdQuery, filteredSensors } =
-    useSensorListController(factoryId);
+  const {
+    queryState,
+    sensorIdQuery,
+    setSensorIdQuery,
+    filteredSensors,
+    canManageSensors,
+    createSensor,
+  } = useSensorListController(factoryId);
 
   const backToFactoryList = {
     label: 'Back to factory list',
@@ -83,6 +90,10 @@ export function SensorListPage({
 
       <div className="tab-panel">
         <h2 className="section-heading">Sensors</h2>
+
+        {canManageSensors ? (
+          <AddSensorForm onCreateSensor={createSensor} />
+        ) : null}
 
         {sensors.length === 0 ? (
           <EmptyMessage
