@@ -1,0 +1,165 @@
+export type ApiErrorCode =
+  | 'NETWORK_ERROR'
+  | 'TIMEOUT'
+  | 'BAD_REQUEST'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'SERVER_ERROR'
+  | 'INVALID_RESPONSE'
+  | 'UNKNOWN_ERROR';
+
+export interface ApiErrorEnvelope {
+  readonly code?: string;
+  readonly message?: string;
+  readonly details?: unknown;
+}
+
+export interface ApiErrorOptions {
+  readonly code: ApiErrorCode;
+  readonly status: number | null;
+  readonly message: string;
+  readonly serverCode?: string;
+  readonly details?: unknown;
+  readonly cause?: unknown;
+}
+
+export class ApiError extends Error {
+  readonly code: ApiErrorCode;
+  readonly status: number | null;
+  readonly serverCode?: string;
+  readonly details?: unknown;
+
+  constructor(options: ApiErrorOptions) {
+    super(options.message, options.cause ? { cause: options.cause } : undefined);
+    this.name = 'ApiError';
+    this.code = options.code;
+    this.status = options.status;
+    this.serverCode = options.serverCode;
+    this.details = options.details;
+  }
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function statusToErrorCode(status: number): ApiErrorCode {
+  if (status === 400 || status === 422) return 'BAD_REQUEST';
+  if (status === 401) return 'UNAUTHORIZED';
+  if (status === 403) return 'FORBIDDEN';
+  if (status === 404) return 'NOT_FOUND';
+  if (status >= 500) return 'SERVER_ERROR';
+  return 'UNKNOWN_ERROR';
+}
+
+function defaultMessageForStatus(status: number): string {
+  switch (statusToErrorCode(status)) {
+    case 'BAD_REQUEST':
+      return 'API 請求資料有誤，請檢查輸入內容。';
+    case 'UNAUTHORIZED':
+      return '請先登入，才能存取此資料。';
+    case 'FORBIDDEN':
+      return '你沒有權限存取此資料。';
+    case 'NOT_FOUND':
+      return '找不到指定的資料。';
+    case 'SERVER_ERROR':
+      return `伺服器發生錯誤（HTTP ${status}）。`;
+    default:
+      return `API 發生未預期錯誤（HTTP ${status}）。`;
+  }
+}
+
+export function parseHttpErrorResponse(status: number, body: unknown): ApiError {
+  const code = statusToErrorCode(status);
+  let serverCode: string | undefined;
+  let message = defaultMessageForStatus(status);
+  let details: unknown;
+
+  if (isObjectRecord(body)) {
+    if (typeof body.code === 'string' && body.code.trim().length > 0) {
+      serverCode = body.code.trim();
+    }
+    if (typeof body.message === 'string' && body.message.trim().length > 0) {
+      message = body.message.trim();
+    } else if (typeof body.detail === 'string' && body.detail.trim().length > 0) {
+      message = body.detail.trim();
+    }
+    if ('details' in body) {
+      details = body.details;
+    }
+  }
+
+  return new ApiError({
+    code,
+    status,
+    message,
+    serverCode,
+    details,
+  });
+}
+
+export function normalizeApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) {
+    return error;
+  }
+
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return new ApiError({
+      code: 'TIMEOUT',
+      status: null,
+      message: 'API 請求逾時，請稍後再試。',
+      cause: error,
+    });
+  }
+
+  if (error instanceof TypeError) {
+    return new ApiError({
+      code: 'NETWORK_ERROR',
+      status: null,
+      message: '無法連線至 API 伺服器，請檢查網路連線。',
+      cause: error,
+    });
+  }
+
+  if (error instanceof Error) {
+    if (error.name === 'AbortError') {
+      return new ApiError({
+        code: 'TIMEOUT',
+        status: null,
+        message: 'API 請求逾時，請稍後再試。',
+        cause: error,
+      });
+    }
+    return new ApiError({
+      code: 'UNKNOWN_ERROR',
+      status: null,
+      message: error.message || 'API 發生未預期錯誤。',
+      cause: error,
+    });
+  }
+
+  return new ApiError({
+    code: 'UNKNOWN_ERROR',
+    status: null,
+    message: 'API 發生未預期錯誤。',
+    cause: error,
+  });
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
+}
+
+export function isNotFoundError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'NOT_FOUND';
+}
+
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'UNAUTHORIZED';
+}
+
+export function getApiErrorMessage(error: unknown): string {
+  const normalized = normalizeApiError(error);
+  return normalized.message;
+}

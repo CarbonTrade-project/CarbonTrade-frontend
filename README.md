@@ -45,3 +45,5 @@ carbon-frontend/
 ├── package.json     # 專案設定與腳本
 └── vite.config.ts   # Vite 設定檔
 ```
+
+完整的資料流、路由、API 與功能頁面導覽請見[專案導覽](docs/project-tour.md)。

@@ -1,0 +1,202 @@
+import {
+  ApiError,
+  normalizeApiError,
+  parseHttpErrorResponse,
+  isUnauthorizedError,
+} from './apiError';
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface ApiRequest {
+  readonly method: HttpMethod;
+  readonly path: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: unknown;
+  readonly signal?: AbortSignal;
+}
+
+export interface ApiResponse {
+  readonly status: number;
+  readonly ok: boolean;
+  readonly data: unknown;
+}
+
+export type ApiTransport = (request: ApiRequest) => Promise<ApiResponse>;
+
+export interface FetchTransportOptions {
+  readonly baseUrl?: string;
+  readonly timeoutMs?: number;
+  readonly defaultHeaders?: Readonly<Record<string, string>>;
+  readonly fetchImpl?: typeof fetch;
+  readonly credentials?: RequestCredentials;
+}
+
+export interface ApiClient {
+  request<T>(request: ApiRequest): Promise<T>;
+  get<T>(path: string, headers?: Readonly<Record<string, string>>): Promise<T>;
+  post<T>(
+    path: string,
+    body?: unknown,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
+  patch<T>(
+    path: string,
+    body?: unknown,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
+  delete<T = void>(
+    path: string,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
+}
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+export function createFetchTransport(
+  options: FetchTransportOptions = {},
+): ApiTransport {
+  const {
+    baseUrl = '',
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    defaultHeaders = {},
+    fetchImpl = globalThis.fetch,
+    credentials = 'include',
+  } = options;
+
+  const normalizedBaseUrl = baseUrl.trim().replace(/\/+$/, '');
+
+  return async (request: ApiRequest): Promise<ApiResponse> => {
+    const controller = new AbortController();
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            controller.abort();
+          }, timeoutMs)
+        : null;
+
+    const handleExternalAbort = () => controller.abort();
+    if (request.signal) {
+      if (request.signal.aborted) {
+        controller.abort();
+      } else {
+        request.signal.addEventListener('abort', handleExternalAbort, {
+          once: true,
+        });
+      }
+    }
+
+    const url = `${normalizedBaseUrl}${request.path}`;
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...defaultHeaders,
+      ...request.headers,
+    };
+
+    const hasBody = request.body !== undefined && request.method !== 'GET';
+    if (hasBody && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    try {
+      const response = await fetchImpl(url, {
+        method: request.method,
+        headers,
+        credentials,
+        body: hasBody ? JSON.stringify(request.body) : undefined,
+        signal: controller.signal,
+      });
+
+      const text = await response.text();
+      let data: unknown = null;
+
+      if (text.length > 0) {
+        try {
+          data = JSON.parse(text);
+        } catch (parseError) {
+          if (response.ok) {
+            throw new ApiError({
+              code: 'INVALID_RESPONSE',
+              status: response.status,
+              message: 'The API returned malformed JSON data.',
+              cause: parseError,
+            });
+          }
+          data = { message: text };
+        }
+      }
+
+      return {
+        status: response.status,
+        ok: response.ok,
+        data,
+      };
+    } catch (error) {
+      throw normalizeApiError(error);
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      if (request.signal) {
+        request.signal.removeEventListener('abort', handleExternalAbort);
+      }
+    }
+  };
+}
+
+export function createApiClient(transport: ApiTransport): ApiClient {
+  async function request<T>(req: ApiRequest): Promise<T> {
+    let response: ApiResponse;
+    try {
+      response = await transport(req);
+    } catch (error) {
+      const normalizedError = normalizeApiError(error);
+      if (
+        isUnauthorizedError(normalizedError) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(new Event('carbontrade:unauthorized'));
+      }
+      throw normalizedError;
+    }
+
+    if (!response.ok) {
+      const apiError = parseHttpErrorResponse(response.status, response.data);
+      if (
+        isUnauthorizedError(apiError) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(new Event('carbontrade:unauthorized'));
+      }
+      throw apiError;
+    }
+
+    return response.data as T;
+  }
+
+  return {
+    request,
+    get<T>(path: string, headers?: Readonly<Record<string, string>>) {
+      return request<T>({ method: 'GET', path, headers });
+    },
+    post<T>(
+      path: string,
+      body?: unknown,
+      headers?: Readonly<Record<string, string>>,
+    ) {
+      return request<T>({ method: 'POST', path, body, headers });
+    },
+    patch<T>(
+      path: string,
+      body?: unknown,
+      headers?: Readonly<Record<string, string>>,
+    ) {
+      return request<T>({ method: 'PATCH', path, body, headers });
+    },
+    delete<T = void>(
+      path: string,
+      headers?: Readonly<Record<string, string>>,
+    ) {
+      return request<T>({ method: 'DELETE', path, headers });
+    },
+  };
+}
