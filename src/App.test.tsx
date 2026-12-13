@@ -46,29 +46,29 @@ describe('CarbonTrade Factory Query UI', () => {
   it('displays the sample data badge, exact carbon balances, latest sale summary, and no-sales message on the factory list', async () => {
     render(<App queryService={defaultSampleQueryService} />);
 
-    expect(screen.getByRole('status', { name: 'Data source status' })).toHaveTextContent(
-      /sample data/i,
+    expect(screen.getByRole('status', { name: '資料來源狀態' })).toHaveTextContent(
+      /範例資料/,
     );
 
     const cardF101 = await screen.findByTestId('factory-card-F-101');
-    expect(within(cardF101).getByText('North Harbor Plant')).toBeInTheDocument();
+    expect(within(cardF101).getByText('北港工廠')).toBeInTheDocument();
     expect(within(cardF101).getByTestId('factory-balance-F-101')).toHaveTextContent(
-      '1,420 unit',
+      '1,420 單位',
     );
     expect(within(cardF101).getByTestId('factory-latest-sale-F-101')).toHaveTextContent(
       '2026-11-28',
     );
     expect(within(cardF101).getByTestId('factory-latest-sale-F-101')).toHaveTextContent(
-      '120 unit',
+      '120 單位',
     );
 
     const cardF103 = screen.getByTestId('factory-card-F-103');
-    expect(within(cardF103).getByText('Tainan Solar Annex')).toBeInTheDocument();
+    expect(within(cardF103).getByText('台南太陽能廠')).toBeInTheDocument();
     expect(within(cardF103).getByTestId('factory-balance-F-103')).toHaveTextContent(
-      '540 unit',
+      '540 單位',
     );
     expect(within(cardF103).getByTestId('factory-latest-sale-F-103')).toHaveTextContent(
-      'No sale records',
+      '尚無交易紀錄',
     );
   });
 
@@ -76,10 +76,10 @@ describe('CarbonTrade Factory Query UI', () => {
     const user = userEvent.setup();
     render(<App queryService={defaultSampleQueryService} />);
 
-    await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
+    await user.click(await screen.findByRole('link', { name: '北港工廠' }));
 
-    expect(await screen.findByRole('heading', { name: 'North Harbor Plant' })).toBeInTheDocument();
-    expect(screen.getByTestId('factory-carbon-balance')).toHaveTextContent('1,420 unit');
+    expect(await screen.findByRole('heading', { name: '北港工廠' })).toBeInTheDocument();
+    expect(screen.getByTestId('factory-carbon-balance')).toHaveTextContent('1,420 單位');
 
     // All 3 sales for F-101 appear initially; F-102's sale at EX-EU does not appear.
     expect(screen.getByTestId('sale-row-TR-1001')).toBeInTheDocument();
@@ -89,16 +89,16 @@ describe('CarbonTrade Factory Query UI', () => {
 
     // Check quantity, unit price in exchange currency, and payment status text.
     const row1003 = screen.getByTestId('sale-row-TR-1003');
-    expect(within(row1003).getByText('120 unit')).toBeInTheDocument();
+    expect(within(row1003).getByText('120 單位')).toBeInTheDocument();
     expect(within(row1003).getByText('43.50 EUR')).toBeInTheDocument();
-    expect(within(row1003).getByText('Pending')).toBeInTheDocument();
+    expect(within(row1003).getByText('待收款')).toBeInTheDocument();
 
     const row1002 = screen.getByTestId('sale-row-TR-1002');
     expect(within(row1002).getByText('1,280.00 TWD')).toBeInTheDocument();
-    expect(within(row1002).getByText('Received')).toBeInTheDocument();
+    expect(within(row1002).getByText('已收款')).toBeInTheDocument();
 
     // Filter by European Carbon Exchange (shared by F-101 and F-102).
-    const exchangeSelect = screen.getByLabelText('Exchange');
+    const exchangeSelect = screen.getByLabelText('交易所');
     await user.selectOptions(exchangeSelect, 'EX-EU');
 
     expect(screen.getByTestId('sale-row-TR-1001')).toBeInTheDocument();
@@ -112,26 +112,26 @@ describe('CarbonTrade Factory Query UI', () => {
 
     // Open exchange details from a sale record and verify return link to same factory.
     const exchangeLinks = screen.getAllByRole('link', {
-      name: 'European Carbon Exchange',
+      name: '歐洲碳交易所',
     });
     await user.click(exchangeLinks[0]);
 
     expect(
-      await screen.findByRole('heading', { name: 'European Carbon Exchange' }),
+      await screen.findByRole('heading', { name: '歐洲碳交易所' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Germany')).toBeInTheDocument();
+    expect(screen.getByText('德國')).toBeInTheDocument();
     expect(screen.getByText('EUR')).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('link', { name: /Back to North Harbor Plant sale records/i }),
+      screen.getByRole('link', { name: /返回北港工廠的交易紀錄/ }),
     );
-    expect(await screen.findByRole('heading', { name: 'North Harbor Plant' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '北港工廠' })).toBeInTheDocument();
 
     // Return to factory list and verify carbon balance is unchanged from source.
-    await user.click(screen.getByRole('link', { name: /Back to factory list/i }));
+    await user.click(screen.getByRole('link', { name: /返回工廠列表/ }));
     const balanceAfter = await screen.findByTestId('factory-balance-F-101');
     expect(balanceAfter).toHaveTextContent(
-      `${DEFAULT_SAMPLE_DATASET.factories[0].carbonBalance.toLocaleString('en-US')} unit`,
+      `${DEFAULT_SAMPLE_DATASET.factories[0].carbonBalance.toLocaleString('zh-TW')} 單位`,
     );
   });
 
@@ -144,17 +144,17 @@ describe('CarbonTrade Factory Query UI', () => {
       />,
     );
 
-    await user.click(await screen.findByRole('link', { name: 'Tainan Solar Annex' }));
+    await user.click(await screen.findByRole('link', { name: '台南太陽能廠' }));
 
-    expect(await screen.findByRole('heading', { name: 'Tainan Solar Annex' })).toBeInTheDocument();
-    expect(screen.getByText('No sale records')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '台南太陽能廠' })).toBeInTheDocument();
+    expect(screen.getByText('尚無交易紀錄')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Sensors' }));
+    await user.click(screen.getByRole('link', { name: '感測器' }));
     expect(await screen.findByTestId('sensor-row-S-301')).toBeInTheDocument();
     expect(screen.queryByTestId('sensor-row-S-101')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Employees' }));
-    expect(await screen.findByText('Huang Chia-Ling')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '員工' }));
+    expect(await screen.findByText('黃佳玲')).toBeInTheDocument();
     expect(screen.getByText('06-505-3209')).toBeInTheDocument();
   });
 
@@ -167,40 +167,40 @@ describe('CarbonTrade Factory Query UI', () => {
       />,
     );
 
-    await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
-    await user.click(await screen.findByRole('link', { name: 'Sensors' }));
+    await user.click(await screen.findByRole('link', { name: '北港工廠' }));
+    await user.click(await screen.findByRole('link', { name: '感測器' }));
 
     expect(await screen.findByTestId('sensor-row-S-101')).toBeInTheDocument();
     expect(screen.getByTestId('sensor-row-S-102')).toBeInTheDocument();
     expect(screen.queryByTestId('sensor-row-S-201')).not.toBeInTheDocument();
 
     // Find sensor by ID and open its details.
-    await user.type(screen.getByLabelText('Find sensor by ID'), 'S-101');
+    await user.type(screen.getByLabelText('依感測器編號搜尋'), 'S-101');
     expect(screen.getByTestId('sensor-row-S-101')).toBeInTheDocument();
     expect(screen.queryByTestId('sensor-row-S-102')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'S-101' }));
     expect(await screen.findByText('Siemens')).toBeInTheDocument();
     expect(screen.getByText('QPA2062-CO2')).toBeInTheDocument();
-    expect(screen.getByText('0–2,000 ppm CO2')).toBeInTheDocument();
+    expect(screen.getByText('0–2,000 ppm 二氧化碳')).toBeInTheDocument();
     expect(
-      screen.getByText(/Installed on main exhaust stack/i),
+      screen.getByText(/安裝於主排氣管/),
     ).toBeInTheDocument();
 
     // Open populated log for S-101.
-    await user.click(screen.getByRole('link', { name: /Open sensor log/i }));
+    await user.click(screen.getByRole('link', { name: /查看感測器日誌/ }));
     expect(await screen.findByTestId('sensor-log-row-LOG-101-1')).toBeInTheDocument();
     expect(
-      screen.getByText(/Scheduled zero-point check completed/i),
+      screen.getByText(/已完成排定的零點檢查/),
     ).toBeInTheDocument();
 
     // Navigate back to sensor list and inspect S-102 (empty log).
-    await user.click(screen.getByRole('link', { name: /Back to sensor S-101 details/i }));
-    await user.click(await screen.findByRole('link', { name: /Back to North Harbor Plant sensors/i }));
+    await user.click(screen.getByRole('link', { name: /返回感測器 S-101 資訊/ }));
+    await user.click(await screen.findByRole('link', { name: /返回北港工廠的感測器列表/ }));
     await user.click(await screen.findByRole('link', { name: 'S-102' }));
-    await user.click(await screen.findByRole('link', { name: /Open sensor log/i }));
+    await user.click(await screen.findByRole('link', { name: /查看感測器日誌/ }));
 
-    expect(await screen.findByText('Sensor log is empty')).toBeInTheDocument();
+    expect(await screen.findByText('目前沒有日誌紀錄')).toBeInTheDocument();
   });
 
   it('keeps the selected factory across tabs and updates employees when changing factory', async () => {
@@ -212,21 +212,21 @@ describe('CarbonTrade Factory Query UI', () => {
       />,
     );
 
-    await user.click(await screen.findByRole('link', { name: 'North Harbor Plant' }));
-    await user.click(await screen.findByRole('link', { name: 'Employees' }));
+    await user.click(await screen.findByRole('link', { name: '北港工廠' }));
+    await user.click(await screen.findByRole('link', { name: '員工' }));
 
-    expect(await screen.findByText('Lin Mei-Hua')).toBeInTheDocument();
+    expect(await screen.findByText('林美華')).toBeInTheDocument();
     expect(screen.getByText('02-2718-4401')).toBeInTheDocument();
-    expect(screen.queryByText('Wang Chih-Hao')).not.toBeInTheDocument();
+    expect(screen.queryByText('王志豪')).not.toBeInTheDocument();
 
     // Go back to factory list and select Taichung Assembly Plant.
-    await user.click(screen.getByRole('link', { name: /Back to factory list/i }));
-    await user.click(await screen.findByRole('link', { name: 'Taichung Assembly Plant' }));
-    await user.click(await screen.findByRole('link', { name: 'Employees' }));
+    await user.click(screen.getByRole('link', { name: /返回工廠列表/ }));
+    await user.click(await screen.findByRole('link', { name: '台中組裝廠' }));
+    await user.click(await screen.findByRole('link', { name: '員工' }));
 
-    expect(await screen.findByText('Wang Chih-Hao')).toBeInTheDocument();
+    expect(await screen.findByText('王志豪')).toBeInTheDocument();
     expect(screen.getByText('04-2359-7102')).toBeInTheDocument();
-    expect(screen.queryByText('Lin Mei-Hua')).not.toBeInTheDocument();
+    expect(screen.queryByText('林美華')).not.toBeInTheDocument();
   });
 
   it('renders a second dataset through the same query interface and distinguishes read failures from empty results', async () => {
@@ -236,10 +236,10 @@ describe('CarbonTrade Factory Query UI', () => {
 
     const { rerender } = render(<App queryService={secondaryService} />);
 
-    expect(await screen.findByText('Kaohsiung Port Mill')).toBeInTheDocument();
-    expect(screen.getByTestId('factory-balance-F-901')).toHaveTextContent('2,100 unit');
-    expect(screen.getByText('Hsinchu Clean Lab')).toBeInTheDocument();
-    expect(screen.queryByText('North Harbor Plant')).not.toBeInTheDocument();
+    expect(await screen.findByText('高雄港區工廠')).toBeInTheDocument();
+    expect(screen.getByTestId('factory-balance-F-901')).toHaveTextContent('2,100 單位');
+    expect(screen.getByText('新竹潔淨實驗室')).toBeInTheDocument();
+    expect(screen.queryByText('北港工廠')).not.toBeInTheDocument();
 
     // Swap to an empty dataset.
     const emptyService = createSampleQueryService({
@@ -252,7 +252,7 @@ describe('CarbonTrade Factory Query UI', () => {
     });
     rerender(<App queryService={emptyService} />);
 
-    expect(await screen.findByText('No factories available')).toBeInTheDocument();
+    expect(await screen.findByText('目前沒有工廠資料')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     // Swap to a failing data source — must show a different message than empty result.
@@ -260,9 +260,9 @@ describe('CarbonTrade Factory Query UI', () => {
     rerender(<App queryService={failingService} />);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Read failure');
+    expect(alert).toHaveTextContent('讀取失敗');
     expect(alert).toHaveTextContent('Upstream query failed (503).');
-    expect(screen.queryByText('No factories available')).not.toBeInTheDocument();
+    expect(screen.queryByText('目前沒有工廠資料')).not.toBeInTheDocument();
   });
 
   it('ignores a late query response from a previous factory and removes previous filter on factory change', async () => {
@@ -291,7 +291,7 @@ describe('CarbonTrade Factory Query UI', () => {
     render(<App queryService={racingService} />);
 
     // While F-101 is still loading, switch directly to F-102.
-    expect(screen.getByText(/Loading sale records/i)).toBeInTheDocument();
+    expect(screen.getByText(/正在載入交易紀錄/)).toBeInTheDocument();
 
     await act(async () => {
       window.location.hash = '#/factories/F-102/sales';
@@ -299,11 +299,11 @@ describe('CarbonTrade Factory Query UI', () => {
     });
 
     // F-102 finishes quickly and renders.
-    expect(await screen.findByRole('heading', { name: 'Taichung Assembly Plant' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '台中組裝廠' })).toBeInTheDocument();
     expect(screen.getByTestId('sale-row-TR-2001')).toBeInTheDocument();
 
     // Apply an exchange filter on F-102.
-    await user.selectOptions(screen.getByLabelText('Exchange'), 'EX-EU');
+    await user.selectOptions(screen.getByLabelText('交易所'), 'EX-EU');
     expect(screen.queryByTestId('sale-row-TR-2002')).not.toBeInTheDocument();
 
     // Now the late F-101 responses arrive — they MUST NOT replace F-102!
@@ -318,8 +318,8 @@ describe('CarbonTrade Factory Query UI', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByRole('heading', { name: 'Taichung Assembly Plant' })).toBeInTheDocument();
-    expect(screen.queryByText('North Harbor Plant')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '台中組裝廠' })).toBeInTheDocument();
+    expect(screen.queryByText('北港工廠')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sale-row-TR-1001')).not.toBeInTheDocument();
 
     // Switching to F-101 now clears the previous EX-EU filter so all F-101 sales appear.
@@ -328,8 +328,8 @@ describe('CarbonTrade Factory Query UI', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
 
-    expect(await screen.findByRole('heading', { name: 'North Harbor Plant' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Exchange')).toHaveValue('');
+    expect(await screen.findByRole('heading', { name: '北港工廠' })).toBeInTheDocument();
+    expect(screen.getByLabelText('交易所')).toHaveValue('');
     expect(screen.getByTestId('sale-row-TR-1002')).toBeInTheDocument();
   });
 
@@ -343,22 +343,22 @@ describe('CarbonTrade Factory Query UI', () => {
       />,
     );
 
-    expect(await screen.findByText('Record not found')).toBeInTheDocument();
+    expect(await screen.findByText('找不到資料')).toBeInTheDocument();
     expect(
-      screen.getByText('Factory "INVALID-FACTORY" does not exist.'),
+      screen.getByText('找不到工廠「INVALID-FACTORY」。'),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: /Back to factory list/i }));
-    expect(await screen.findByRole('heading', { name: 'Factories' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /返回工廠列表/ }));
+    expect(await screen.findByRole('heading', { name: '工廠列表' })).toBeInTheDocument();
 
     // Invalid exchange ID preserves return link to factory sale records.
     await act(async () => {
       window.location.hash = '#/factories/F-101/exchanges/INVALID-EX';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    expect(await screen.findByText('Exchange "INVALID-EX" does not exist.')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: /Back to sale records/i }));
-    expect(await screen.findByRole('heading', { name: 'North Harbor Plant' })).toBeInTheDocument();
+    expect(await screen.findByText('找不到交易所「INVALID-EX」。')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /返回交易紀錄/ }));
+    expect(await screen.findByRole('heading', { name: '北港工廠' })).toBeInTheDocument();
 
     // Invalid sensor ID on sensor log preserves return link to factory sensor list.
     await act(async () => {
@@ -366,9 +366,9 @@ describe('CarbonTrade Factory Query UI', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(
-      await screen.findByText('Sensor "INVALID-SENSOR" does not exist at North Harbor Plant.'),
+      await screen.findByText('北港工廠 找不到感測器「INVALID-SENSOR」。'),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: /Back to sensor list/i }));
+    await user.click(screen.getByRole('link', { name: /返回感測器列表/ }));
     expect(await screen.findByTestId('sensor-row-S-101')).toBeInTheDocument();
   });
 });

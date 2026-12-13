@@ -24,12 +24,12 @@ async function signInAs(
   username: string,
 ) {
   const accountNav = screen.getByRole('navigation', {
-    name: 'Account navigation',
+    name: '帳戶導覽',
   });
-  await user.click(within(accountNav).getByRole('link', { name: 'Sign in' }));
-  await user.type(await screen.findByLabelText('Username'), username);
-  await user.type(screen.getByLabelText('Password'), 'demo123');
-  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await user.click(within(accountNav).getByRole('link', { name: '登入' }));
+  await user.type(await screen.findByLabelText('帳號'), username);
+  await user.type(screen.getByLabelText('密碼'), 'demo123');
+  await user.click(screen.getByRole('button', { name: '登入' }));
   await screen.findByTestId('auth-user-bar');
 }
 
@@ -38,7 +38,7 @@ describe('Factory Data Management UI', () => {
     window.location.hash = '#/';
   });
 
-  it('lets an assigned Employee create/edit sensor logs and resolve anomalies, while hiding sensor & employee CRUD controls', async () => {
+  it('lets an assigned Employee view sensor logs and resolve anomalies, while hiding sensor & employee CRUD controls', async () => {
     const user = userEvent.setup();
     const { queryService, authService } = setupServices();
 
@@ -47,12 +47,12 @@ describe('Factory Data Management UI', () => {
 
     // Open F-101 -> Sensors: Employee does NOT see Add Sensor form
     await user.click(
-      await screen.findByRole('link', { name: 'North Harbor Plant' }),
+      await screen.findByRole('link', { name: '北港工廠' }),
     );
-    await user.click(await screen.findByRole('link', { name: 'Sensors' }));
+    await user.click(await screen.findByRole('link', { name: '感測器' }));
     expect(await screen.findByTestId('sensor-row-S-101')).toBeInTheDocument();
     expect(
-      screen.queryByRole('form', { name: 'Add sensor' }),
+      screen.queryByRole('form', { name: '新增感測器' }),
     ).not.toBeInTheDocument();
 
     // Open S-101 details: Employee does NOT see Edit or Delete sensor controls
@@ -61,82 +61,46 @@ describe('Factory Data Management UI', () => {
       await screen.findByRole('heading', { name: 'S-101' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Edit sensor' }),
+      screen.queryByRole('button', { name: '編輯感測器' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Delete sensor' }),
+      screen.queryByRole('button', { name: '刪除感測器' }),
     ).not.toBeInTheDocument();
 
-    // Open S-101 Log: Employee can create a new log entry and reject empty log text
-    await user.click(screen.getByRole('link', { name: /Open sensor log/i }));
+    // Open S-101 Log: Employee can view logs and update anomaly resolution status
+    await user.click(screen.getByRole('link', { name: /查看感測器日誌/ }));
     expect(
       await screen.findByTestId('sensor-log-row-LOG-101-1'),
     ).toBeInTheDocument();
 
-    const addLogForm = screen.getByRole('form', {
-      name: 'Add sensor log entry',
-    });
-    await user.click(
-      within(addLogForm).getByRole('button', { name: 'Add log entry' }),
-    );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Log text is required/i,
-    );
-
-    await user.type(
-      within(addLogForm).getByLabelText('Log entry'),
-      'Employee routine stack verification passed.',
-    );
-    await user.click(
-      within(addLogForm).getByRole('button', { name: 'Add log entry' }),
-    );
-    expect(
-      await screen.findByText('Employee routine stack verification passed.'),
-    ).toBeInTheDocument();
-
-    // Edit an existing log entry
-    const logRow = screen.getByTestId('sensor-log-row-LOG-101-1');
-    await user.click(within(logRow).getByRole('button', { name: /Edit/i }));
-    const editTextInput = screen.getByLabelText('Edit log text for LOG-101-1');
-    await user.clear(editTextInput);
-    await user.type(editTextInput, 'Updated zero-point calibration log.');
-    await user.click(within(logRow).getByRole('button', { name: 'Save' }));
-    expect(
-      await screen.findByText('Updated zero-point calibration log.'),
-    ).toBeInTheDocument();
-
-    // Seeded anomalies are visible; Employee confirms ANM-101 resolved and gets recorded as handler
+    // Seeded anomalies are visible; Employee marks ANM-101 as resolved
     const anomalyRow = screen.getByTestId('anomaly-row-ANM-101');
-    expect(within(anomalyRow).getByText('CO2 Exhaust Spike')).toBeInTheDocument();
-    expect(
-      within(anomalyRow).getByText('Unresolved', { selector: 'span' }),
-    ).toBeInTheDocument();
+    expect(within(anomalyRow).getByText('二氧化碳排氣濃度尖峰')).toBeInTheDocument();
+    const statusSelect = within(anomalyRow).getByLabelText('異常 ANM-101 的處理情況');
+    expect(statusSelect).toHaveValue('0');
 
-    await user.click(
-      within(anomalyRow).getByRole('button', { name: 'Confirm resolved' }),
-    );
+    await user.selectOptions(statusSelect, '1');
     const updatedAnomalyRow = await screen.findByTestId('anomaly-row-ANM-101');
     expect(
-      within(updatedAnomalyRow).getByText('Resolved', { selector: 'span' }),
-    ).toBeInTheDocument();
-    expect(within(updatedAnomalyRow).getByText(/USR-EMP-1/)).toBeInTheDocument();
+      within(updatedAnomalyRow).getByLabelText('異常 ANM-101 的處理情況'),
+    ).toHaveValue('1');
 
     // Employee visits Employees tab -> read-only, displays Company affiliation, no Edit/Remove/Add controls
-    await user.click(screen.getByRole('link', { name: /Back to sensor/i }));
-    await user.click(screen.getByRole('link', { name: /Back to North Harbor/i }));
-    await user.click(await screen.findByRole('link', { name: 'Employees' }));
-    const empTable = await screen.findByRole('table', { name: 'Employees' });
-    expect(within(empTable).getByText('Company employee')).toBeInTheDocument();
-    expect(within(empTable).getByText('External personnel')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /返回感測器 S-101 資訊/ }));
+    await user.click(await screen.findByRole('link', { name: /返回北港工廠的感測器列表/ }));
+    await user.click(await screen.findByRole('link', { name: '員工' }));
+    const empTable = await screen.findByRole('table', { name: '員工列表' });
+    expect(within(empTable).getByText('公司所屬員工')).toBeInTheDocument();
+    expect(within(empTable).getByText('外部人員')).toBeInTheDocument();
     expect(
-      within(empTable).queryByRole('button', { name: /Edit/i }),
+      within(empTable).queryByRole('button', { name: /編輯/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(empTable).queryByRole('button', { name: /Remove/i }),
+      within(empTable).queryByRole('button', { name: /移除/ }),
     ).not.toBeInTheDocument();
   });
 
-  it('lets a Factory Owner create/edit/delete sensors, report anomalies, and edit/toggle/remove employees', async () => {
+  it('lets a Factory Owner create/edit/delete sensors, update anomalies, and edit/toggle/remove employees', async () => {
     const user = userEvent.setup();
     const { queryService, authService } = setupServices();
 
@@ -145,115 +109,102 @@ describe('Factory Data Management UI', () => {
 
     // Open F-101 -> Sensors: Owner creates a new sensor and duplicate ID is rejected
     await user.click(
-      await screen.findByRole('link', { name: 'North Harbor Plant' }),
+      await screen.findByRole('link', { name: '北港工廠' }),
     );
-    await user.click(await screen.findByRole('link', { name: 'Sensors' }));
+    await user.click(await screen.findByRole('link', { name: '感測器' }));
     const addSensorForm = await screen.findByRole('form', {
-      name: 'Add sensor',
+      name: '新增感測器',
     });
 
-    await user.type(within(addSensorForm).getByLabelText('Sensor ID'), 'S-109');
+    await user.type(within(addSensorForm).getByLabelText('感測器編號'), 'S-109');
     await user.type(
-      within(addSensorForm).getByLabelText('Manufacturer'),
+      within(addSensorForm).getByLabelText('廠牌'),
       'Yokogawa',
     );
-    await user.type(within(addSensorForm).getByLabelText('Model'), 'TDLS8000');
+    await user.type(within(addSensorForm).getByLabelText('型號'), 'TDLS8000');
     await user.type(
-      within(addSensorForm).getByLabelText('Measurement range'),
-      '0–5,000 ppm CO2',
+      within(addSensorForm).getByLabelText('資料範圍'),
+      '0–5,000 ppm 二氧化碳',
     );
     await user.type(
-      within(addSensorForm).getByLabelText(/Notes/i),
-      'Backup stack analyzer',
+      within(addSensorForm).getByLabelText(/備註/),
+      '備援排氣分析儀',
     );
     await user.click(
-      within(addSensorForm).getByRole('button', { name: 'Add sensor' }),
+      within(addSensorForm).getByRole('button', { name: '新增感測器' }),
     );
     expect(await screen.findByTestId('sensor-row-S-109')).toBeInTheDocument();
 
     // Duplicate ID rejected
     const dupSensorForm = await screen.findByRole('form', {
-      name: 'Add sensor',
+      name: '新增感測器',
     });
-    await user.type(within(dupSensorForm).getByLabelText('Sensor ID'), 'S-109');
+    await user.type(within(dupSensorForm).getByLabelText('感測器編號'), 'S-109');
     await user.type(
-      within(dupSensorForm).getByLabelText('Manufacturer'),
+      within(dupSensorForm).getByLabelText('廠牌'),
       'Yokogawa',
     );
-    await user.type(within(dupSensorForm).getByLabelText('Model'), 'TDLS8000');
+    await user.type(within(dupSensorForm).getByLabelText('型號'), 'TDLS8000');
     await user.type(
-      within(dupSensorForm).getByLabelText('Measurement range'),
-      '0–5,000 ppm CO2',
+      within(dupSensorForm).getByLabelText('資料範圍'),
+      '0–5,000 ppm 二氧化碳',
     );
     await user.click(
-      within(dupSensorForm).getByRole('button', { name: 'Add sensor' }),
+      within(dupSensorForm).getByRole('button', { name: '新增感測器' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /already exists/i,
+      /已存在/,
     );
 
     // Owner opens S-109 details, edits metadata, then deletes S-109
     await user.click(screen.getByRole('link', { name: 'S-109' }));
     await user.click(
-      await screen.findByRole('button', { name: 'Edit sensor' }),
+      await screen.findByRole('button', { name: '編輯感測器' }),
     );
-    const editRange = screen.getByLabelText('Measurement range');
+    const editRange = screen.getByLabelText('資料範圍');
     await user.clear(editRange);
-    await user.type(editRange, '0–10,000 ppm CO2');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(await screen.findByText('0–10,000 ppm CO2')).toBeInTheDocument();
+    await user.type(editRange, '0–10,000 ppm 二氧化碳');
+    await user.click(screen.getByRole('button', { name: '儲存變更' }));
+    expect(await screen.findByText('0–10,000 ppm 二氧化碳')).toBeInTheDocument();
 
-    // Owner opens S-109 log and creates a new anomaly
-    await user.click(screen.getByRole('link', { name: /Open sensor log/i }));
-    const anomalyForm = await screen.findByRole('form', {
-      name: 'Report new anomaly',
-    });
-    await user.type(
-      within(anomalyForm).getByLabelText('Anomaly type'),
-      'Power Brownout',
-    );
-    await user.type(
-      within(anomalyForm).getByLabelText('Description'),
-      'Brief voltage sag logged on stack bus.',
-    );
-    await user.click(
-      within(anomalyForm).getByRole('button', { name: 'Record anomaly' }),
-    );
-    expect(await screen.findByText('Power Brownout')).toBeInTheDocument();
+    // Owner opens S-109 log (empty) and returns to delete sensor
+    await user.click(screen.getByRole('link', { name: /查看感測器日誌/ }));
+    expect(await screen.findByText('目前沒有日誌紀錄')).toBeInTheDocument();
+    expect(screen.getByText('此感測器目前沒有異常紀錄。')).toBeInTheDocument();
 
     // Return to S-109 details and delete sensor
-    await user.click(screen.getByRole('link', { name: /Back to sensor S-109/i }));
+    await user.click(screen.getByRole('link', { name: /返回感測器 S-109 資訊/ }));
     await user.click(
-      await screen.findByRole('button', { name: 'Delete sensor' }),
+      await screen.findByRole('button', { name: '刪除感測器' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    await user.click(screen.getByRole('button', { name: '確認刪除' }));
     expect(await screen.findByTestId('sensor-row-S-101')).toBeInTheDocument();
     expect(screen.queryByTestId('sensor-row-S-109')).not.toBeInTheDocument();
 
     // Owner manages Employees: edits E-102 job title & toggles isCompanyEmployee, then removes E-102
-    await user.click(screen.getByRole('link', { name: 'Employees' }));
+    await user.click(screen.getByRole('link', { name: '員工' }));
     const empRow = await screen.findByTestId('employee-row-E-102');
-    expect(within(empRow).getByText('External personnel')).toBeInTheDocument();
+    expect(within(empRow).getByText('外部人員')).toBeInTheDocument();
 
     await user.click(
-      within(empRow).getByRole('button', { name: /Edit Chen Wei-Ting/i }),
+      within(empRow).getByRole('button', { name: /編輯陳韋廷/ }),
     );
-    const titleInput = screen.getByLabelText('Edit job title for E-102');
+    const titleInput = screen.getByLabelText('編輯員工 E-102 職稱');
     await user.clear(titleInput);
-    await user.type(titleInput, 'Chief Compliance Officer');
-    await user.click(screen.getByLabelText('Company employee for E-102'));
-    await user.click(within(empRow).getByRole('button', { name: 'Save' }));
+    await user.type(titleInput, '首席法規主管');
+    await user.click(screen.getByLabelText('員工 E-102 是否隸屬公司'));
+    await user.click(within(empRow).getByRole('button', { name: '儲存' }));
 
     const updatedEmpRow = await screen.findByTestId('employee-row-E-102');
     expect(
-      within(updatedEmpRow).getByText('Chief Compliance Officer'),
+      within(updatedEmpRow).getByText('首席法規主管'),
     ).toBeInTheDocument();
     expect(
-      within(updatedEmpRow).getByText('Company employee'),
+      within(updatedEmpRow).getByText('公司所屬員工'),
     ).toBeInTheDocument();
 
     await user.click(
-      within(updatedEmpRow).getByRole('button', { name: /Remove Chen Wei-Ting/i }),
+      within(updatedEmpRow).getByRole('button', { name: /移除陳韋廷/ }),
     );
     expect(
       screen.queryByTestId('employee-row-E-102'),

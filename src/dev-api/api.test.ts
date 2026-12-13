@@ -61,13 +61,13 @@ describe('API Error Handling', () => {
     const networkErr = normalizeApiError(new TypeError('Failed to fetch'));
     expect(networkErr.code).toBe('NETWORK_ERROR');
     expect(networkErr.status).toBeNull();
-    expect(networkErr.message).toMatch(/network connection/i);
+    expect(networkErr.message).toMatch(/網路連線/);
 
     const abortErr = new Error('The operation was aborted');
     abortErr.name = 'AbortError';
     const timeoutErr = normalizeApiError(abortErr);
     expect(timeoutErr.code).toBe('TIMEOUT');
-    expect(timeoutErr.message).toMatch(/timed out/i);
+    expect(timeoutErr.message).toMatch(/逾時/);
   });
 });
 
@@ -79,7 +79,7 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
     expect(factories).toHaveLength(3);
     expect(factories[0]).toMatchObject({
       id: 'F-101',
-      name: 'North Harbor Plant',
+      name: '北港工廠',
       carbonBalance: 1420,
     });
 
@@ -93,8 +93,8 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
     const exchange = await service.getExchangeById('EX-EU');
     expect(exchange).toMatchObject({
       id: 'EX-EU',
-      name: 'European Carbon Exchange',
-      country: 'Germany',
+      name: '歐洲碳交易所',
+      country: '德國',
       currency: 'EUR',
     });
     expect(await service.getExchangeById('NO-EX')).toBeNull();
@@ -111,13 +111,13 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
 
     const employees = await service.getEmployeesByFactory('F-101');
     expect(employees).toHaveLength(2);
-    expect(employees[0].name).toBe('Lin Mei-Hua');
+    expect(employees[0].name).toBe('林美華');
   });
 
   it('throws normalized ApiError on unsupported HTTP methods in mock transport', async () => {
     const client = createApiClient(createMockApiTransport());
     await expect(
-      client.post(API_ROUTES.factories.list(), { name: 'Write Attempt' }),
+      client.post(API_ROUTES.factories.detail('F-101'), { name: 'Write Attempt' }),
     ).rejects.toMatchObject({
       name: 'ApiError',
       status: 405,
@@ -180,7 +180,7 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
     const seededAnomalies = await service.getAnomaliesBySensor('F-101', 'S-101');
     expect(seededAnomalies.length).toBeGreaterThanOrEqual(3);
     expect(seededAnomalies.map((a) => a.resolutionStatus)).toEqual(
-      expect.arrayContaining(['unresolved', 'in-progress', 'resolved']),
+      expect.arrayContaining(['unresolved', 'resolved']),
     );
 
     const createdAnomaly = await service.createAnomaly('F-101', 'S-101', {

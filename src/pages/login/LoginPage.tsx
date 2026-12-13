@@ -2,7 +2,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '../../controller/navigation';
 import { useLoginController } from './useLoginController';
 
-export function LoginPage() {
+interface LoginPageProps {
+  readonly showSampleAccounts?: boolean;
+}
+
+export function LoginPage({ showSampleAccounts = false }: LoginPageProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
@@ -20,10 +24,6 @@ export function LoginPage() {
   const registerHref = returnTo
     ? `${ROUTES.register}?returnTo=${encodeURIComponent(returnTo)}`
     : ROUTES.register;
-  const isSampleAuthRoute = import.meta.env.DEV
-    && ['mock', 'secondary', 'large', 'error'].includes(
-      new URLSearchParams(window.location.search).get('dataset') ?? '',
-    );
 
   return (
     <section className="page-section auth-page" aria-labelledby="login-heading">
@@ -41,7 +41,7 @@ export function LoginPage() {
         <p className="page-lead">
           以廠區負責人或員工身分登入，即可查看感測器資料、日誌與工廠員工聯絡資訊。
         </p>
-        {isSampleAuthRoute && (
+        {showSampleAccounts && (
           <p className="state-box">
             本機測試帳號：owner1、owner2、emp1、emp2；密碼皆為 demo123。
           </p>
