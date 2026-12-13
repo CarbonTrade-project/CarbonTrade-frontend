@@ -15,4 +15,4 @@
 
 `http://localhost:5173/?dataset=large#/factories/F-101/sales`
 
-感測器、員工、日誌與異常頁面需要登入；這些測試資料只提供 mock 資料，不提供測試帳號或 mock 認證。受限頁面需使用已設定的認證 API 登入。
+上表帶有 `dataset` 的測試網址會啟用本機測試帳號：`owner1`、`owner2`、`emp1`、`emp2`，密碼皆為 `demo123`。一般開發網址仍使用認證 API。`owner1` 對應 F-101，`owner2` 對應 F-102，`emp1` 預設可存取 F-101，`emp2` 尚未指派工廠。

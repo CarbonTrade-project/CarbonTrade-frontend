@@ -18,6 +18,7 @@ import { QueryServiceProvider } from './model/QueryContext';
 import type { FactoryQueryService } from './model/queryInterface';
 import { createFailingQueryService } from './dev-api/failingQueryService';
 import { createConfiguredFactoryQueryService } from './dev-api/createDevQueryService';
+import { createSampleAuthService } from './dev-api/sampleAuthService';
 import {
   PAGINATION_SAMPLE_DATASET,
   SECONDARY_SAMPLE_DATASET,
@@ -81,6 +82,12 @@ function resolveDefaultQueryService(): FactoryQueryService {
   return createLiveQueryService();
 }
 
+function isSampleAuthRoute(): boolean {
+  if (!import.meta.env.DEV) return false;
+  const dataset = new URLSearchParams(window.location.search).get('dataset');
+  return ['mock', 'secondary', 'large', 'error'].includes(dataset ?? '');
+}
+
 function AppContent() {
   const navigate = useNavigate();
 
@@ -119,7 +126,9 @@ export function App({ queryService, authService }: AppProps) {
     [queryService],
   );
   const activeAuthService = useMemo(
-    () => authService ?? createHttpAuthService(getApiBaseUrl()),
+    () => authService ?? (isSampleAuthRoute()
+      ? createSampleAuthService()
+      : createHttpAuthService(getApiBaseUrl())),
     [authService],
   );
 
