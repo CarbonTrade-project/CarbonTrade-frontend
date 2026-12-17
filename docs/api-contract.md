@@ -341,7 +341,8 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
       "description": "Historical Electricity Load小於400",
       "handling_status": 1,
       "log_ids": ["LOG-101-2"],
-      "handler_employee_ids": []
+      "handler_employee_ids": [],
+      "updated_by": "USR-EMP-1"
     }
   ]
 }
@@ -358,8 +359,8 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 - **Method & Path**: `PATCH /api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId`
 - **Route Key**: `API_ROUTES.factories.sensorAnomalyDetail(factoryId, sensorId, anomalyId)`
 - **Authorization**: Assigned Employee or Factory Owner of `:factoryId` (`403` otherwise).
-- **Request Body**: Partial `{ "handling_status"?: 0 | 1, "log_ids"?, "handler_employee_ids"? }`. A value of `0` means unhandled; `1` means handled.
-- **Response (`200 OK`)**: Updated `AnomalyRecordDto`.
+- **Request Body**: Partial `{ "handling_status"?: 0 | 1, "log_ids"?, "handler_employee_ids"?, "updated_by"? }`. A value of `0` means unhandled; `1` means handled. When `handling_status` changes, clients send the authenticated user's ID in `updated_by` for audit attribution. The server must verify it against the authenticated principal and persist it with the update.
+- **Response (`200 OK`)**: Updated `AnomalyRecordDto`, including `updated_by` when available.
 
 ---
 

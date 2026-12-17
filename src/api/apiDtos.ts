@@ -85,6 +85,7 @@ export interface AnomalyRecordDto {
   readonly handling_status: 0 | 1;
   readonly log_ids?: readonly string[];
   readonly handler_employee_ids?: readonly string[];
+  readonly updated_by?: string;
 }
 
 export interface CreateSensorRequestDto {
@@ -123,6 +124,7 @@ export interface UpdateAnomalyRequestDto {
   readonly handling_status?: 0 | 1;
   readonly log_ids?: readonly string[];
   readonly handler_employee_ids?: readonly string[];
+  readonly updated_by?: string;
 }
 
 export interface CreateEmployeeRequestDto {
@@ -224,6 +226,7 @@ export function mapAnomalyRecordDto(dto: AnomalyRecordDto): AnomalyRecord {
     resolutionStatus: dto.handling_status === 1 ? 'resolved' : 'unresolved',
     logIds: [...(dto.log_ids ?? [])],
     handlerEmployeeIds: [...(dto.handler_employee_ids ?? [])],
+    ...(dto.updated_by !== undefined ? { updatedBy: dto.updated_by } : {}),
   };
 }
 
@@ -310,6 +313,7 @@ export function toAnomalyRecordDto(model: AnomalyRecord): AnomalyRecordDto {
     handling_status: model.resolutionStatus === 'resolved' ? 1 : 0,
     log_ids: [...model.logIds],
     handler_employee_ids: [...model.handlerEmployeeIds],
+    ...(model.updatedBy !== undefined ? { updated_by: model.updatedBy } : {}),
   };
 }
 
@@ -380,6 +384,7 @@ export function toUpdateAnomalyRequestDto(
     ...(input.handlerEmployeeIds !== undefined
       ? { handler_employee_ids: [...input.handlerEmployeeIds] }
       : {}),
+    ...(input.updatedBy !== undefined ? { updated_by: input.updatedBy } : {}),
   };
 }
 

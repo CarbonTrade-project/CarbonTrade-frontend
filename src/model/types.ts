@@ -65,6 +65,7 @@ export interface AnomalyRecord {
   readonly resolutionStatus: AnomalyResolutionStatus;
   readonly logIds: readonly string[];
   readonly handlerEmployeeIds: readonly string[];
+  readonly updatedBy?: string;
 }
 
 export interface EmployeeRecord {
@@ -112,6 +113,7 @@ export interface UpdateAnomalyInput {
   readonly resolutionStatus?: AnomalyResolutionStatus;
   readonly logIds?: readonly string[];
   readonly handlerEmployeeIds?: readonly string[];
+  readonly updatedBy?: string;
 }
 
 export interface CreateEmployeeInput {

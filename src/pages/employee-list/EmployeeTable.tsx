@@ -25,7 +25,6 @@ export function EmployeeTable({
   const [editName, setEditName] = useState('');
   const [editJobTitle, setEditJobTitle] = useState('');
   const [editTelephone, setEditTelephone] = useState('');
-  const [editIsCompany, setEditIsCompany] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -34,7 +33,6 @@ export function EmployeeTable({
     setEditName(employee.name);
     setEditJobTitle(employee.jobTitle);
     setEditTelephone(employee.telephone);
-    setEditIsCompany(employee.isCompanyEmployee);
     setErrorMessage(null);
   }
 
@@ -70,7 +68,7 @@ export function EmployeeTable({
         name: trimmedName,
         jobTitle: trimmedTitle,
         telephone: trimmedTel,
-        isCompanyEmployee: editIsCompany,
+        isCompanyEmployee: employees.find((employee) => employee.id === employeeId)?.isCompanyEmployee ?? true,
       });
       setEditingId(null);
     } catch (err) {
@@ -116,7 +114,6 @@ export function EmployeeTable({
             <th scope="col">姓名</th>
             <th scope="col">職稱</th>
             <th scope="col">電話</th>
-            <th scope="col">公司所屬</th>
             {canManage ? (
               <th scope="col" className="col-actions">
                 操作
@@ -172,31 +169,6 @@ export function EmployeeTable({
                     />
                   ) : (
                     employee.telephone
-                  )}
-                </td>
-                <td>
-                  {isEditing ? (
-                    <label className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        aria-label={`員工 ${employee.id} 是否隸屬公司`}
-                        checked={editIsCompany}
-                        onChange={(e) => setEditIsCompany(e.target.checked)}
-                      />
-                      <span>公司所屬員工</span>
-                    </label>
-                  ) : (
-                    <span
-                      className={`status-badge ${
-                        employee.isCompanyEmployee
-                          ? 'affiliation-internal'
-                          : 'affiliation-external'
-                      }`}
-                    >
-                      {employee.isCompanyEmployee
-                        ? '公司所屬員工'
-                        : '外部人員'}
-                    </span>
                   )}
                 </td>
                 {canManage ? (

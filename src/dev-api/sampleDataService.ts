@@ -499,6 +499,7 @@ export function createSampleQueryService(
         handlerEmployeeIds: input.handlerEmployeeIds
           ? [...new Set(input.handlerEmployeeIds)]
           : [...current.handlerEmployeeIds],
+        updatedBy: input.updatedBy ?? current.updatedBy,
       };
       anomalies[index] = updated;
       return {

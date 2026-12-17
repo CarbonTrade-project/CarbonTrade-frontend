@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   HashRouter,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from 'react-router-dom';
 import { getApiBaseUrl } from './api/apiRoutes';
@@ -15,6 +16,7 @@ import { QueryServiceProvider } from './model/QueryContext';
 import type { FactoryQueryService } from './model/queryInterface';
 import { createRootScope } from './scopes/root.scope';
 import { EmployeeListPage } from './pages/employee-list/EmployeeListPage';
+import { FactoryAnomaliesPage } from './pages/factory-activity/FactoryAnomaliesPage';
 import { ExchangeDetailsPage } from './pages/exchange-details/ExchangeDetailsPage';
 import { FactoryListPage } from './pages/factory-list/FactoryListPage';
 import { LoginPage } from './pages/login/LoginPage';
@@ -34,6 +36,78 @@ interface AppContentProps {
   readonly showSampleAccounts: boolean;
 }
 
+function PreserveScrollPosition() {
+  const location = useLocation();
+  const currentKeyRef = useRef(location.key);
+  const positionsRef = useRef(new Map<string, number>());
+  const pendingRestoreRef = useRef<number | null>(null);
+  const restoreRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    const rememberPosition = () => {
+      const pendingY = pendingRestoreRef.current;
+      if (pendingY !== null) {
+        if (window.scrollY >= pendingY) {
+          pendingRestoreRef.current = null;
+          positionsRef.current.set(currentKeyRef.current, window.scrollY);
+        }
+        return;
+      }
+      positionsRef.current.set(currentKeyRef.current, window.scrollY);
+    };
+    const cancelPendingRestore = () => {
+      pendingRestoreRef.current = null;
+      positionsRef.current.set(currentKeyRef.current, window.scrollY);
+    };
+    window.addEventListener('scroll', rememberPosition, { passive: true });
+    window.addEventListener('wheel', cancelPendingRestore, { passive: true });
+    window.addEventListener('touchstart', cancelPendingRestore, { passive: true });
+    window.addEventListener('keydown', cancelPendingRestore);
+    const restoreWhenContentResizes = () => restoreRef.current();
+    const observer = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(restoreWhenContentResizes);
+    observer?.observe(document.documentElement);
+    window.addEventListener('resize', restoreWhenContentResizes);
+    restoreRef.current = () => {
+      const targetY = pendingRestoreRef.current;
+      if (targetY === null) return;
+      const maxScrollY = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      if (maxScrollY < targetY) return;
+      if (window.scrollY !== targetY) window.scrollTo(0, targetY);
+      pendingRestoreRef.current = null;
+      positionsRef.current.set(currentKeyRef.current, targetY);
+    };
+    return () => {
+      window.removeEventListener('scroll', rememberPosition);
+      window.removeEventListener('wheel', cancelPendingRestore);
+      window.removeEventListener('touchstart', cancelPendingRestore);
+      window.removeEventListener('keydown', cancelPendingRestore);
+      window.removeEventListener('resize', restoreWhenContentResizes);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const previousKey = currentKeyRef.current;
+    const previousY = positionsRef.current.get(previousKey) ?? window.scrollY;
+    positionsRef.current.set(previousKey, previousY);
+
+    const nextY = positionsRef.current.get(location.key) ?? previousY;
+    currentKeyRef.current = location.key;
+    positionsRef.current.set(location.key, nextY);
+    pendingRestoreRef.current = nextY;
+
+    const frame = window.requestAnimationFrame(() => restoreRef.current());
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.key]);
+
+  return null;
+}
+
 function AppContent({ showSampleAccounts }: AppContentProps) {
   const navigate = useNavigate();
 
@@ -48,8 +122,10 @@ function AppContent({ showSampleAccounts }: AppContentProps) {
   }, [navigate]);
 
   return (
-    <AppShell>
-      <Routes>
+    <>
+      <PreserveScrollPosition />
+      <AppShell>
+        <Routes>
         <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
         <Route
           path={ROUTES.login}
@@ -63,9 +139,11 @@ function AppContent({ showSampleAccounts }: AppContentProps) {
         <Route path="/factories/:factoryId/sensors/:sensorId" element={<AuthGate sectionLabel="感測器資訊"><SensorDetailsPage /></AuthGate>} />
         <Route path="/factories/:factoryId/sensors/:sensorId/log" element={<AuthGate sectionLabel="感測器日誌"><SensorLogPage /></AuthGate>} />
         <Route path="/factories/:factoryId/employees" element={<AuthGate sectionLabel="員工紀錄"><EmployeeListPage /></AuthGate>} />
+        <Route path="/factories/:factoryId/anomalies" element={<AuthGate sectionLabel="工廠異常"><FactoryAnomaliesPage /></AuthGate>} />
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </AppShell>
+        </Routes>
+      </AppShell>
+    </>
   );
 }
 

@@ -24,17 +24,19 @@ describe('Account System & Access Control', () => {
     window.location.hash = '#/';
   });
 
-  it('allows unauthenticated visitors to view factory list, sale records, and exchange details, but gates sensors and employees', async () => {
+  it('allows unauthenticated visitors to view public factory data but gates internal tabs', async () => {
     const user = userEvent.setup();
     const { queryService, authService } = setupIsolatedServices();
     render(<App queryService={queryService} authService={authService} />);
 
-    // Guest sees factory list and sale records, but restricted tabs are hidden.
+    // Guests see factory and sale records, while internal tabs stay hidden.
     await user.click(await screen.findByRole('link', { name: '北港工廠' }));
     expect(await screen.findByTestId('sale-row-TR-1003')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '交易紀錄' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /感測器/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /員工/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '日誌' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '異常' })).not.toBeInTheDocument();
 
     // Guest can open exchange details.
     const exchangeLinks = screen.getAllByRole('link', {
@@ -97,6 +99,10 @@ describe('Account System & Access Control', () => {
     expect(await screen.findByTestId('sensor-row-S-101')).toBeInTheDocument();
     expect(screen.getByTestId('auth-user-bar')).toHaveTextContent('高明哲');
     expect(screen.getByTestId('auth-user-bar')).toHaveTextContent('員工');
+    expect(screen.queryByRole('link', { name: '日誌' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '異常' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '異常' }));
+    expect(await screen.findByRole('heading', { name: '工廠異常' })).toBeInTheDocument();
 
     // Sign out immediately hides sensor data and redirects to factory list; direct URL restores AuthGate.
     await user.click(screen.getByRole('button', { name: '登出' }));
@@ -139,6 +145,8 @@ describe('Account System & Access Control', () => {
     expect(await screen.findByTestId('sale-row-TR-1003')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /感測器/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /員工/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '日誌' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '異常' })).not.toBeInTheDocument();
 
     // Direct URL access to F-101 employees is blocked with Access restricted.
     await act(async () => {
@@ -182,6 +190,7 @@ describe('Account System & Access Control', () => {
 
     // 4. Owner opens F-101 Employees and adds the newly registered employee Liu Po-Yu.
     await user.click(await screen.findByRole('link', { name: '北港工廠' }));
+    expect(screen.getByRole('link', { name: '異常' })).toBeInTheDocument();
     await user.click(await screen.findByRole('link', { name: '員工' }));
 
     const managePanel = await screen.findByRole('region', {
@@ -205,6 +214,8 @@ describe('Account System & Access Control', () => {
     expect(await screen.findByTestId('sale-row-TR-2001')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /感測器/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /員工/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '日誌' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '異常' })).not.toBeInTheDocument();
 
     await act(async () => {
       window.location.hash = '#/factories/F-102/employees';

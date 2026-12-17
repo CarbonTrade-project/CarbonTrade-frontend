@@ -5,7 +5,7 @@ import { useAuth } from '../model/authContextDef';
 import { canAccessFactoryInternalData } from '../model/authTypes';
 import type { FactorySummary } from '../model/types';
 
-type FactoryTab = 'sales' | 'sensors' | 'employees';
+type FactoryTab = 'sales' | 'sensors' | 'employees' | 'anomalies';
 
 export interface FactoryHeaderTabsProps {
   readonly factory: FactorySummary;
@@ -16,6 +16,7 @@ const TABS: readonly { readonly id: FactoryTab; readonly label: string }[] = [
   { id: 'sales', label: '交易紀錄' },
   { id: 'sensors', label: '感測器' },
   { id: 'employees', label: '員工' },
+  { id: 'anomalies', label: '異常' },
 ];
 
 export function FactoryHeaderTabs({

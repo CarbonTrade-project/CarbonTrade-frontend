@@ -1,21 +1,21 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   EmptyMessage,
   LoadingMessage,
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
-import { AnomalyPanel } from './AnomalyPanel';
 import { SensorLogTable } from './SensorLogTable';
 import { useSensorLogController } from './useSensorLogController';
 
 export function SensorLogPage() {
   const { factoryId = '', sensorId = '' } = useParams();
-  const {
-    queryState,
-    canUpdateAnomalies,
-    confirmAnomalyResolution,
-  } = useSensorLogController(factoryId, sensorId);
+  const location = useLocation();
+  const routeState = location.state as { readonly openLogId?: unknown } | null;
+  const openLogId = typeof routeState?.openLogId === 'string'
+    ? routeState.openLogId
+    : undefined;
+  const { queryState } = useSensorLogController(factoryId, sensorId);
 
   const detailsHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensorId)}`;
   const sensorsHref = `/factories/${encodeURIComponent(factoryId)}/sensors`;
@@ -74,7 +74,7 @@ export function SensorLogPage() {
     );
   }
 
-  const { factory, sensor, entries, anomalies } = queryState.data;
+  const { factory, sensor, entries } = queryState.data;
 
   return (
     <section className="page-section" aria-labelledby="sensor-log-heading">
@@ -102,14 +102,10 @@ export function SensorLogPage() {
       ) : (
         <SensorLogTable
           entries={entries}
+          sensor={sensor}
+          openLogId={openLogId}
         />
       )}
-
-      <AnomalyPanel
-        anomalies={anomalies}
-        canOperate={canUpdateAnomalies}
-        onConfirmResolution={confirmAnomalyResolution}
-      />
     </section>
   );
 }

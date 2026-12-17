@@ -189,10 +189,17 @@ describe('CarbonTrade Factory Query UI', () => {
 
     // Open populated log for S-101.
     await user.click(screen.getByRole('link', { name: /查看感測器日誌/ }));
-    expect(await screen.findByTestId('sensor-log-row-LOG-101-1')).toBeInTheDocument();
-    expect(
-      screen.getByText(/已完成排定的零點檢查/),
-    ).toBeInTheDocument();
+    const logRow = await screen.findByTestId('sensor-log-row-LOG-101-1');
+    expect(logRow).toBeInTheDocument();
+    await user.click(
+      within(logRow).getByRole('button', { name: '查看日誌內容' }),
+    );
+    const logDialog = screen.getByRole('dialog', { name: '日誌內容' });
+    expect(logDialog).toHaveClass('modal-panel-large');
+    expect(logDialog).toHaveTextContent('已完成排定的零點檢查');
+    await user.click(screen.getByRole('button', { name: '關閉彈出視窗' }));
+    expect(screen.queryByRole('columnheader', { name: '日誌類型' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '關聯異常' })).not.toBeInTheDocument();
 
     // Navigate back to sensor list and inspect S-102 (empty log).
     await user.click(screen.getByRole('link', { name: /返回感測器 S-101 資訊/ }));

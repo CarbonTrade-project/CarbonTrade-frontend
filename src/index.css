@@ -1134,6 +1134,80 @@ input:focus-visible {
   border-top: 1px solid var(--rule-light);
 }
 
+.inline-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 48%);
+}
+
+.modal-panel {
+  width: min(100%, 640px);
+  max-height: min(92vh, 900px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+}
+
+.modal-panel-large {
+  width: min(96vw, 1120px);
+  min-height: min(72vh, 760px);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule-light);
+}
+
+.modal-content {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.modal-content p {
+  margin: 0;
+}
+
+.modal-content-log {
+  min-height: 56vh;
+  align-content: start;
+  line-height: 1.7;
+}
+
+.log-popup-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.anomaly-log-links {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
 @media (max-width: 680px) {
   .app-main {
     padding: 24px 16px 48px;
@@ -1166,5 +1240,13 @@ input:focus-visible {
 
   .detail-row dd {
     padding: 0 0 12px;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
+  }
+
+  .modal-panel {
+    padding: 18px;
   }
 }

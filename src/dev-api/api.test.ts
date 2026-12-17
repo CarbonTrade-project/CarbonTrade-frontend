@@ -195,10 +195,12 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
       {
         resolutionStatus: 'resolved',
         handlerEmployeeIds: ['USR-EMP-1'],
+        updatedBy: 'USR-EMP-1',
       },
     );
     expect(resolvedAnomaly.resolutionStatus).toBe('resolved');
     expect(resolvedAnomaly.handlerEmployeeIds).toEqual(['USR-EMP-1']);
+    expect(resolvedAnomaly.updatedBy).toBe('USR-EMP-1');
 
     // Employee create, update (including isCompanyEmployee), delete
     const createdEmp = await service.createEmployee('F-101', {
@@ -312,5 +314,42 @@ describe('Live Fetch Transport & ApiClient', () => {
       code: 'INVALID_RESPONSE',
       status: 200,
     });
+  });
+
+  it('sends anomaly resolution status and updater identity to the API', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(
+      JSON.stringify({
+        anomaly_id: 'ANM-101',
+        factory_id: 'F-101',
+        sensor_id: 'S-101',
+        type: 'Sensor fault',
+        description: 'Reading exceeds the expected range.',
+        handling_status: 1,
+        log_ids: [],
+        handler_employee_ids: [],
+        updated_by: 'USR-EMP-1',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    ));
+    const service = createApiFactoryQueryService(
+      createApiClient(createFetchTransport({
+        baseUrl: 'https://api.example.com',
+        fetchImpl: fetchMock,
+      })),
+      { sourceLabel: 'Live API', isSampleData: false },
+    );
+
+    const anomaly = await service.updateAnomaly('F-101', 'S-101', 'ANM-101', {
+      resolutionStatus: 'resolved',
+      updatedBy: 'USR-EMP-1',
+    });
+
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    expect(requestInit?.method).toBe('PATCH');
+    expect(JSON.parse(String(requestInit?.body))).toEqual({
+      handling_status: 1,
+      updated_by: 'USR-EMP-1',
+    });
+    expect(anomaly.updatedBy).toBe('USR-EMP-1');
   });
 });

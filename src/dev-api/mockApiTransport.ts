@@ -313,6 +313,7 @@ export function createMockApiTransport(
                     : undefined,
               logIds: body.log_ids,
               handlerEmployeeIds: body.handler_employee_ids,
+              updatedBy: body.updated_by,
             },
           );
           return okResponse(toAnomalyRecordDto(updated));
