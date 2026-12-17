@@ -41,8 +41,7 @@ export interface ExchangeDetails {
 export interface SensorDetails {
   readonly id: string;
   readonly factoryId: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }
@@ -79,15 +78,13 @@ export interface EmployeeRecord {
 
 export interface CreateSensorInput {
   readonly id: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }
 
 export interface UpdateSensorInput {
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }

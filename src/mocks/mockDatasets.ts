@@ -122,48 +122,42 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
     {
       id: 'S-101',
       factoryId: 'F-101',
-      manufacturer: 'Siemens',
-      model: 'QPA2062-CO2',
+      manufacturer_model: 'Siemens',
       measurementRange: '0–2,000 ppm 二氧化碳',
       notes: '安裝於主排氣管；最近一次校正為 2026 年第三季。',
     },
     {
       id: 'S-102',
       factoryId: 'F-101',
-      manufacturer: 'Honeywell',
-      model: 'Sensepoint XCD',
+      manufacturer_model: 'Honeywell',
       measurementRange: '0–500 ppm 甲烷',
       notes: '周界備援監測器；等待首次遙測紀錄。',
     },
     {
       id: 'S-201',
       factoryId: 'F-102',
-      manufacturer: 'ABB',
-      model: 'AO2020-URAS26',
+      manufacturer_model: 'ABB AO2020-URAS26',
       measurementRange: '0–1,000 ppm 二氧化碳',
       notes: 'B 組裝線通風管監測器。',
     },
     {
       id: 'S-202',
       factoryId: 'F-102',
-      manufacturer: 'Vaisala',
-      model: 'GMP343',
+      manufacturer_model: 'Vaisala GMP343',
       measurementRange: '0–5,000 ppm 二氧化碳',
       notes: '塗裝固化區連續監測探頭。',
     },
     {
       id: 'S-301',
       factoryId: 'F-103',
-      manufacturer: 'Sensirion',
-      model: 'SCD41-IND',
+      manufacturer_model: 'Sensirion SCD41-IND',
       measurementRange: '400–5,000 ppm 二氧化碳',
       notes: '無塵室環境基準感測器。',
     },
     {
       id: 'S-302',
       factoryId: 'F-103',
-      manufacturer: 'Testo',
-      model: '6651-TH',
+      manufacturer_model: 'Testo 6651-TH',
       measurementRange: '-20–70°C／相對濕度 0–100%',
       notes: '變流器室備援監測器；目前尚無日誌紀錄。',
     },
@@ -604,162 +598,130 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
   sensors: [...DEFAULT_SAMPLE_DATASET.sensors, ...[
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 1",
     "id": "S-TEST-001"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 2",
     "id": "S-TEST-002"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 3",
     "id": "S-TEST-003"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 4",
     "id": "S-TEST-004"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 5",
     "id": "S-TEST-005"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 6",
     "id": "S-TEST-006"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 7",
     "id": "S-TEST-007"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 8",
     "id": "S-TEST-008"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 9",
     "id": "S-TEST-009"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 10",
     "id": "S-TEST-010"
   },
+
+
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 11",
-    "id": "S-TEST-011"
-  },
-  {
-    "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
-    "measurementRange": "0–100 單位",
-    "factoryId": "F-101",
-    "model": "感測器 12",
-    "id": "S-TEST-012"
-  },
-  {
-    "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
-    "measurementRange": "0–100 單位",
-    "factoryId": "F-101",
-    "model": "感測器 13",
     "id": "S-TEST-013"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 14",
     "id": "S-TEST-014"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 15",
     "id": "S-TEST-015"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 16",
     "id": "S-TEST-016"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 17",
     "id": "S-TEST-017"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 18",
     "id": "S-TEST-018"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 19",
     "id": "S-TEST-019"
   },
   {
     "notes": "用於檢查列表分頁。",
-    "manufacturer": "測試儀器",
+    "manufacturer_model": "測試儀器",
     "measurementRange": "0–100 單位",
     "factoryId": "F-101",
-    "model": "感測器 20",
     "id": "S-TEST-020"
   }
 ]],
@@ -1267,8 +1229,7 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
     {
       id: 'S-901',
       factoryId: 'F-901',
-      manufacturer: 'Yokogawa',
-      model: 'TDLS8000',
+      manufacturer_model: 'Yokogawa TDLS8000',
       measurementRange: '0–10,000 ppm 二氧化碳',
       notes: '窯爐排氣管雷射分析儀。',
     },

@@ -233,19 +233,15 @@ export function createSampleQueryService(
         throw new Error(`找不到工廠「${factoryId}」。`);
       }
       const id = input.id.trim();
-      const manufacturer = input.manufacturer.trim();
-      const model = input.model.trim();
+      const manufacturer_model = input.manufacturer_model.trim();
       const measurementRange = input.measurementRange.trim();
       const notes = input.notes.trim();
 
       if (!id) {
         throw new Error('請輸入感測器編號。');
       }
-      if (!manufacturer) {
-        throw new Error('請輸入廠牌。');
-      }
-      if (!model) {
-        throw new Error('請輸入型號。');
+      if (!manufacturer_model) {
+        throw new Error('請輸入廠牌型號。');
       }
       if (!measurementRange) {
         throw new Error('請輸入資料範圍。');
@@ -265,8 +261,7 @@ export function createSampleQueryService(
       const created: SensorDetails = {
         id,
         factoryId,
-        manufacturer,
-        model,
+        manufacturer_model: manufacturer_model,
         measurementRange,
         notes,
       };
@@ -289,25 +284,22 @@ export function createSampleQueryService(
         );
       }
 
-      const manufacturer = input.manufacturer.trim();
-      const model = input.model.trim();
+      const manufacturer_model = input.manufacturer_model.trim();
       const measurementRange = input.measurementRange.trim();
       const notes = input.notes.trim();
 
-      if (!manufacturer) {
-        throw new Error('請輸入廠牌。');
+
+      if (!manufacturer_model) {
+        throw new Error('請輸入廠牌型號。');
       }
-      if (!model) {
-        throw new Error('請輸入型號。');
-      }
+
       if (!measurementRange) {
         throw new Error('請輸入資料範圍。');
       }
 
       const updated: SensorDetails = {
         ...sensors[index],
-        manufacturer,
-        model,
+        manufacturer_model,
         measurementRange,
         notes,
       };

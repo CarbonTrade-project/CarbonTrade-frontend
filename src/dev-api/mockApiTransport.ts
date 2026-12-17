@@ -164,8 +164,7 @@ export function createMockApiTransport(
             factorySensorsParams.factoryId,
             {
               id: body.sensor_id ?? '',
-              manufacturer: body.manufacturer ?? '',
-              model: body.model ?? '',
+              manufacturer_model: body.manufacturer_model ?? '',
               measurementRange: body.measurement_range ?? '',
               notes: body.notes ?? '',
             },
@@ -198,8 +197,7 @@ export function createMockApiTransport(
             sensorDetailParams.factoryId,
             sensorDetailParams.sensorId,
             {
-              manufacturer: body.manufacturer ?? '',
-              model: body.model ?? '',
+              manufacturer_model: body.manufacturer_model ?? '',
               measurementRange: body.measurement_range ?? '',
               notes: body.notes ?? '',
             },

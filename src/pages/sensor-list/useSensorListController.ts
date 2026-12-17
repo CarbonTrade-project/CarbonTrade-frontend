@@ -73,6 +73,8 @@ export function useSensorListController(
 
   const createSensor = useCallback(
     async (input: CreateSensorInput): Promise<void> => {
+   
+
       if (!canManageSensors) {
         throw new Error(
           '只有此工廠的負責人可以新增感測器。',

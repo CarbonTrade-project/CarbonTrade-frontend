@@ -63,8 +63,7 @@ export interface ExchangeDetailsDto {
 export interface SensorDetailsDto {
   readonly sensor_id: string;
   readonly factory_id: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurement_range: string;
   readonly notes: string;
 }
@@ -90,15 +89,13 @@ export interface AnomalyRecordDto {
 
 export interface CreateSensorRequestDto {
   readonly sensor_id: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurement_range: string;
   readonly notes: string;
 }
 
 export interface UpdateSensorRequestDto {
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurement_range: string;
   readonly notes: string;
 }
@@ -201,8 +198,7 @@ export function mapSensorDetailsDto(dto: SensorDetailsDto): SensorDetails {
   return {
     id: dto.sensor_id,
     factoryId: dto.factory_id,
-    manufacturer: dto.manufacturer,
-    model: dto.model,
+    manufacturer_model: dto.manufacturer_model,
     measurementRange: dto.measurement_range,
     notes: dto.notes,
   };
@@ -288,8 +284,7 @@ export function toSensorDetailsDto(model: SensorDetails): SensorDetailsDto {
   return {
     sensor_id: model.id,
     factory_id: model.factoryId,
-    manufacturer: model.manufacturer,
-    model: model.model,
+    manufacturer_model: model.manufacturer_model,
     measurement_range: model.measurementRange,
     notes: model.notes,
   };
@@ -323,8 +318,7 @@ export function toCreateSensorRequestDto(
 ): CreateSensorRequestDto {
   return {
     sensor_id: input.id,
-    manufacturer: input.manufacturer,
-    model: input.model,
+    manufacturer_model: input.manufacturer_model,
     measurement_range: input.measurementRange,
     notes: input.notes,
   };
@@ -334,8 +328,7 @@ export function toUpdateSensorRequestDto(
   input: UpdateSensorInput,
 ): UpdateSensorRequestDto {
   return {
-    manufacturer: input.manufacturer,
-    model: input.model,
+    manufacturer_model: input.manufacturer_model,
     measurement_range: input.measurementRange,
     notes: input.notes,
   };

@@ -12,8 +12,7 @@ export function EditSensorForm({
   onSave,
   onCancel,
 }: EditSensorFormProps) {
-  const [manufacturer, setManufacturer] = useState(sensor.manufacturer);
-  const [model, setModel] = useState(sensor.model);
+  const [manufacturer_model, setManufacturer] = useState(sensor.manufacturer_model);
   const [measurementRange, setMeasurementRange] = useState(
     sensor.measurementRange,
   );
@@ -23,16 +22,11 @@ export function EditSensorForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedManufacturer = manufacturer.trim();
-    const trimmedModel = model.trim();
+    const trimmedManufacturer = manufacturer_model.trim();
     const trimmedRange = measurementRange.trim();
 
     if (!trimmedManufacturer) {
       setErrorMessage('請輸入廠牌。');
-      return;
-    }
-    if (!trimmedModel) {
-      setErrorMessage('請輸入型號。');
       return;
     }
     if (!trimmedRange) {
@@ -44,8 +38,7 @@ export function EditSensorForm({
     setErrorMessage(null);
     try {
       await onSave({
-        manufacturer: trimmedManufacturer,
-        model: trimmedModel,
+        manufacturer_model: trimmedManufacturer,
         measurementRange: trimmedRange,
         notes: notes.trim(),
       });
@@ -74,20 +67,8 @@ export function EditSensorForm({
             id="edit-sensor-manufacturer"
             type="text"
             className="text-input"
-            value={manufacturer}
+            value={manufacturer_model}
             onChange={(e) => setManufacturer(e.target.value)}
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="edit-sensor-model" className="field-label">
-            型號
-          </label>
-          <input
-            id="edit-sensor-model"
-            type="text"
-            className="text-input"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
           />
         </div>
         <div className="form-field">

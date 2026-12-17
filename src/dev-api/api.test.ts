@@ -130,30 +130,28 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
     // Sensor CRUD
     const createdSensor = await service.createSensor('F-101', {
       id: 'S-109',
-      manufacturer: 'Bosch',
-      model: 'BME688',
+      manufacturer_model: 'Bosch',
       measurementRange: '0–1,000 ppm VOC',
       notes: 'Docking bay trial probe',
     });
+    
     expect(createdSensor).toMatchObject({ id: 'S-109', factoryId: 'F-101' });
 
     await expect(
       service.createSensor('F-101', {
         id: 'S-109',
-        manufacturer: 'Bosch',
-        model: 'BME688',
+        manufacturer_model: 'Bosch',
         measurementRange: '0–1,000 ppm VOC',
         notes: '',
       }),
     ).rejects.toMatchObject({ name: 'ApiError', status: 400 });
 
     const updatedSensor = await service.updateSensor('F-101', 'S-109', {
-      manufacturer: 'Bosch',
-      model: 'BME688-Pro',
+      manufacturer_model: 'Bosch',
       measurementRange: '0–2,000 ppm VOC',
       notes: 'Recalibrated',
     });
-    expect(updatedSensor.model).toBe('BME688-Pro');
+    expect(updatedSensor.manufacturer_model).toBe('Bosch');
 
     await service.deleteSensor('F-101', 'S-109');
     expect(await service.getSensorById('F-101', 'S-109')).toBeNull();

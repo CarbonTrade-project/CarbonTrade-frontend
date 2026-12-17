@@ -31,8 +31,7 @@ export function SensorTable({
                     {sensor.id}
                   </Link>
                 </td>
-                <td>{sensor.manufacturer}</td>
-                <td className="numeric">{sensor.model}</td>
+                <td>{sensor.manufacturer_model}</td>
                 <td className="numeric">{sensor.measurementRange}</td>
               </tr>
             );
