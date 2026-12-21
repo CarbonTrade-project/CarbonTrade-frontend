@@ -12,11 +12,15 @@ export interface FactorySummary {
   readonly carbonBalance: number;
   readonly latestSale: LatestSaleSummary | null;
   readonly address?: string;
+  readonly purpose?: string;
 }
 
 export interface CreateFactoryInput {
+  readonly id: string;
   readonly name: string;
   readonly address: string;
+  readonly purpose: string;
+  readonly carbonBalance: number;
 }
 
 export interface SaleRecord {

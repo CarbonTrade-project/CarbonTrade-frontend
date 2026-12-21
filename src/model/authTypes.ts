@@ -1,3 +1,5 @@
+import type { CreateFactoryInput } from './types';
+
 export type UserRole = 'owner' | 'employee';
 
 export interface AuthUser {
@@ -61,8 +63,10 @@ export interface RegisterInput {
   readonly displayName: string;
   readonly password: string;
   readonly role: UserRole;
-  /** Required when role is 'owner'. */
+  /** Required when role is 'owner' and selecting an existing factory. */
   readonly ownedFactoryId?: string;
+  /** Optional new factory created atomically during owner registration. */
+  readonly newFactory?: CreateFactoryInput;
   /** Required when role is 'employee'. */
   readonly jobTitle?: string;
   readonly telephone?: string;

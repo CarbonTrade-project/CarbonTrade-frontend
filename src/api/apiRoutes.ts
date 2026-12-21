@@ -74,6 +74,8 @@ export const API_ROUTES = {
   },
   factories: {
     list: () => buildRoutePath(API_ROUTE_TEMPLATES.factoriesList),
+    searchByName: (name: string) =>
+      `${buildRoutePath(API_ROUTE_TEMPLATES.factoriesList)}?name__icontains=${encodeURIComponent(name)}`,
     detail: (factoryId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factoryDetail, { factoryId }),
     sales: (factoryId: string) =>

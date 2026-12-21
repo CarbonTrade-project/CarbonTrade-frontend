@@ -8,6 +8,8 @@ import {
   parseHttpErrorResponse,
 } from './apiError';
 import { createApiFactoryQueryService } from './apiFactoryQueryService';
+import { clearAccessToken, getAccessToken } from './authTokenStorage';
+import { createHttpAuthService } from './httpAuthService';
 import {
   API_ROUTES,
   API_ROUTE_TEMPLATES,
@@ -188,5 +190,221 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       updated_by: 'USR-EMP-1',
     });
     expect(anomaly.updatedBy).toBe('USR-EMP-1');
+  });
+
+  it('searches factories by name via name__icontains and creates factories with backend-aligned fields', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (
+        init?.method === 'GET'
+        && url === 'https://api.example.com/api/v1/factories?name__icontains=%E6%99%B6%E6%98%87'
+      ) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                factory_id: 'B000000001',
+                name: '晶昇半導體廠',
+                carbon_balance: 11129.98,
+                latest_sale: null,
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (init?.method === 'POST' && url === 'https://api.example.com/api/v1/factories') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            factory_id: body.factory_id,
+            name: body.name,
+            address: body.address,
+            purpose: body.purpose,
+            carbon_balance: body.carbon_balance,
+            latest_sale: null,
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      return new Response(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const service = createApiFactoryQueryService(
+      createApiClient(createFetchTransport({
+        baseUrl: 'https://api.example.com',
+        fetchImpl: fetchMock,
+      })),
+    );
+
+    const matches = await service.searchFactoriesByName(' 晶昇 ');
+    expect(matches).toHaveLength(1);
+    expect(matches[0].id).toBe('B000000001');
+
+    const created = await service.createFactory({
+      id: 'B000000002',
+      name: '新綠能廠',
+      address: '台中市西屯區工業路88號',
+      purpose: '儲能設備製造',
+      carbonBalance: 500.5,
+    });
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(postCall?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(postCall?.[1]?.body))).toEqual({
+      factory_id: 'B000000002',
+      name: '新綠能廠',
+      address: '台中市西屯區工業路88號',
+      purpose: '儲能設備製造',
+      carbon_balance: 500.5,
+    });
+    expect(created).toEqual({
+      id: 'B000000002',
+      name: '新綠能廠',
+      address: '台中市西屯區工業路88號',
+      purpose: '儲能設備製造',
+      carbonBalance: 500.5,
+      latestSale: null,
+    });
+  });
+
+  it('sends new_factory inside POST /api/v1/auth/register when registering an owner with a new factory', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          user_id: '42',
+          username: 'new_owner',
+          display_name: 'New Owner',
+          role: 'owner',
+          owned_factory_ids: ['B000000009'],
+          assigned_factory_ids: [],
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    try {
+      const authService = createHttpAuthService('https://api.example.com');
+      const user = await authService.register({
+        username: 'new_owner',
+        displayName: 'New Owner',
+        password: 'secret',
+        role: 'owner',
+        newFactory: {
+          id: 'B000000009',
+          name: '太陽能示範廠',
+          address: '台南市安南區科技路9號',
+          purpose: '太陽能模組製造',
+          carbonBalance: 1200,
+        },
+      });
+
+      const [url, init] = fetchSpy.mock.calls[0] ?? [];
+      expect(url).toBe('https://api.example.com/api/v1/auth/register');
+      expect(init?.method).toBe('POST');
+      expect(JSON.parse(String(init?.body))).toEqual({
+        username: 'new_owner',
+        display_name: 'New Owner',
+        password: 'secret',
+        role: 'owner',
+        new_factory: {
+          factory_id: 'B000000009',
+          name: '太陽能示範廠',
+          address: '台南市安南區科技路9號',
+          purpose: '太陽能模組製造',
+          carbon_balance: 1200,
+        },
+      });
+      expect(user.ownedFactoryIds).toEqual(['B000000009']);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('does not dispatch carbontrade:unauthorized for auth endpoints, only for protected endpoints', async () => {
+    const unauthorizedListener = vi.fn();
+    window.addEventListener('carbontrade:unauthorized', unauthorizedListener);
+
+    try {
+      const client = createApiClient(async () => ({
+        status: 401,
+        ok: false,
+        data: { code: 'UNAUTHORIZED', message: '帳號或密碼錯誤。' },
+      }));
+
+      await expect(client.get(API_ROUTES.auth.me())).rejects.toThrow();
+      await expect(client.post(API_ROUTES.auth.login(), {})).rejects.toThrow();
+      expect(unauthorizedListener).not.toHaveBeenCalled();
+
+      await expect(client.get(API_ROUTES.factories.sensors('F-101'))).rejects.toThrow();
+      expect(unauthorizedListener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('carbontrade:unauthorized', unauthorizedListener);
+    }
+  });
+
+  it('stores access_token in localStorage on login, sends Bearer header, and clears on logout', async () => {
+    clearAccessToken();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/v1/auth/login')) {
+        return new Response(
+          JSON.stringify({
+            user_id: '7',
+            username: 'alice',
+            display_name: 'Alice',
+            role: 'owner',
+            owned_factory_ids: ['F-101'],
+            assigned_factory_ids: [],
+            access_token: 'jwt-token-123',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.endsWith('/api/v1/auth/me')) {
+        return new Response(
+          JSON.stringify({
+            user_id: '7',
+            username: 'alice',
+            display_name: 'Alice',
+            role: 'owner',
+            owned_factory_ids: ['F-101'],
+            assigned_factory_ids: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ detail: 'Logged out' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    try {
+      const authService = createHttpAuthService('https://api.example.com');
+
+      // When no token is stored, getCurrentUser returns null without calling fetch.
+      expect(await authService.getCurrentUser()).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      await authService.login({ username: 'alice', password: 'secret' });
+      expect(getAccessToken()).toBe('jwt-token-123');
+
+      const me = await authService.getCurrentUser();
+      expect(me?.username).toBe('alice');
+      const meHeaders = fetchSpy.mock.calls[1]?.[1]?.headers as Record<string, string>;
+      expect(meHeaders.Authorization).toBe('Bearer jwt-token-123');
+
+      await authService.logout();
+      expect(getAccessToken()).toBeNull();
+    } finally {
+      clearAccessToken();
+      fetchSpy.mockRestore();
+    }
   });
 });

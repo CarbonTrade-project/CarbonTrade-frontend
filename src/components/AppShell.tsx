@@ -5,7 +5,7 @@ import { useAuth } from '../model/authContextDef';
 
 export function AppShell({ children }: { readonly children: ReactNode }) {
   const navigate = useNavigate();
-  const { currentUser, logout } = useAuth();
+  const { currentUser, isLoading, logout } = useAuth();
   const myFactoryId = currentUser
     ? currentUser.role === 'owner'
       ? currentUser.ownedFactoryIds[0]
@@ -24,41 +24,43 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
           </div>
 
           <div className="app-header-right">
-            <nav className="auth-nav" aria-label="帳戶導覽">
-              {currentUser ? (
-                <div className="auth-user-bar" data-testid="auth-user-bar">
-                  {myFactoryId ? (
-                    <Link to={`/factories/${encodeURIComponent(myFactoryId)}/sales`} className="auth-nav-link">
-                      我的工廠
+            {!isLoading ? (
+              <nav className="auth-nav" aria-label="帳戶導覽">
+                {currentUser ? (
+                  <div className="auth-user-bar" data-testid="auth-user-bar">
+                    {myFactoryId ? (
+                      <Link to={`/factories/${encodeURIComponent(myFactoryId)}/sales`} className="auth-nav-link">
+                        我的工廠
+                      </Link>
+                    ) : null}
+                    <span className="auth-user-name">
+                      {currentUser.displayName}
+                    </span>
+                    <span className="auth-role-tag">
+                      {currentUser.role === 'owner' ? '廠區負責人' : '員工'}
+                    </span>
+                    <button
+                      type="button"
+                      className="auth-signout-button"
+                      onClick={() => {
+                        void logout().catch(() => undefined).finally(() => navigate(ROUTES.factoryList));
+                      }}
+                    >
+                      登出
+                    </button>
+                  </div>
+                ) : (
+                  <div className="auth-guest-links">
+                    <Link to={ROUTES.login} className="auth-nav-link">
+                      登入
                     </Link>
-                  ) : null}
-                  <span className="auth-user-name">
-                    {currentUser.displayName}
-                  </span>
-                  <span className="auth-role-tag">
-                    {currentUser.role === 'owner' ? '廠區負責人' : '員工'}
-                  </span>
-                  <button
-                    type="button"
-                    className="auth-signout-button"
-                    onClick={() => {
-                      void logout().catch(() => undefined).finally(() => navigate(ROUTES.factoryList));
-                    }}
-                  >
-                    登出
-                  </button>
-                </div>
-              ) : (
-                <div className="auth-guest-links">
-                  <Link to={ROUTES.login} className="auth-nav-link">
-                    登入
-                  </Link>
-                  <Link to={ROUTES.register} className="auth-nav-link auth-nav-link-primary">
-                    建立帳戶
-                  </Link>
-                </div>
-              )}
-            </nav>
+                    <Link to={ROUTES.register} className="auth-nav-link auth-nav-link-primary">
+                      建立帳戶
+                    </Link>
+                  </div>
+                )}
+              </nav>
+            ) : null}
           </div>
         </div>
       </header>

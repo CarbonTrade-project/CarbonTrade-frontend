@@ -68,6 +68,17 @@ export function createApiFactoryQueryService(
       return response.items.map(mapFactorySummaryDto);
     },
 
+    async searchFactoriesByName(name: string): Promise<readonly FactorySummary[]> {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        return [];
+      }
+      const response = await apiClient.get<ListResponseDto<FactorySummaryDto>>(
+        API_ROUTES.factories.searchByName(trimmed),
+      );
+      return response.items.map(mapFactorySummaryDto);
+    },
+
     async createFactory(input: CreateFactoryInput): Promise<FactorySummary> {
       const dto = await apiClient.post<FactorySummaryDto>(
         API_ROUTES.factories.list(),

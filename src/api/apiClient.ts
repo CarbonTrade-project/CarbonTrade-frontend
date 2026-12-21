@@ -1,3 +1,4 @@
+import { getAccessToken } from './authTokenStorage';
 import {
   ApiError,
   normalizeApiError,
@@ -92,6 +93,11 @@ export function createFetchTransport(
       ...request.headers,
     };
 
+    const accessToken = getAccessToken();
+    if (accessToken && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${accessToken}`;
+    }
+
     const hasBody = request.body !== undefined && request.method !== 'GET';
     if (hasBody && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
@@ -143,6 +149,18 @@ export function createFetchTransport(
   };
 }
 
+const AUTH_ENDPOINTS = new Set([
+  '/api/v1/auth/me',
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/logout',
+]);
+
+function shouldDispatchUnauthorizedEvent(path: string): boolean {
+  const cleanPath = path.split('?')[0];
+  return !AUTH_ENDPOINTS.has(cleanPath);
+}
+
 export function createApiClient(transport: ApiTransport): ApiClient {
   async function request<T>(req: ApiRequest): Promise<T> {
     let response: ApiResponse;
@@ -152,6 +170,7 @@ export function createApiClient(transport: ApiTransport): ApiClient {
       const normalizedError = normalizeApiError(error);
       if (
         isUnauthorizedError(normalizedError) &&
+        shouldDispatchUnauthorizedEvent(req.path) &&
         typeof window !== 'undefined'
       ) {
         window.dispatchEvent(new Event('carbontrade:unauthorized'));
@@ -163,6 +182,7 @@ export function createApiClient(transport: ApiTransport): ApiClient {
       const apiError = parseHttpErrorResponse(response.status, response.data);
       if (
         isUnauthorizedError(apiError) &&
+        shouldDispatchUnauthorizedEvent(req.path) &&
         typeof window !== 'undefined'
       ) {
         window.dispatchEvent(new Event('carbontrade:unauthorized'));

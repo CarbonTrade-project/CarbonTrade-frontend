@@ -26,6 +26,7 @@ export interface FactoryQueryService {
   readonly sourceLabel: string;
 
   listFactories(): Promise<readonly FactorySummary[]>;
+  searchFactoriesByName(name: string): Promise<readonly FactorySummary[]>;
   createFactory(input: CreateFactoryInput): Promise<FactorySummary>;
   getFactoryById(factoryId: string): Promise<FactorySummary | null>;
   getSaleRecordsByFactory(factoryId: string): Promise<readonly SaleRecord[]>;

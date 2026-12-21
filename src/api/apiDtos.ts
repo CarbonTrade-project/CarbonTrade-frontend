@@ -34,11 +34,15 @@ export interface FactorySummaryDto {
   readonly carbon_balance: number;
   readonly latest_sale: LatestSaleSummaryDto | null;
   readonly address?: string;
+  readonly purpose?: string;
 }
 
 export interface CreateFactoryRequestDto {
+  readonly factory_id: string;
   readonly name: string;
   readonly address: string;
+  readonly purpose: string;
+  readonly carbon_balance: number;
 }
 
 export interface SaleRecordDto {
@@ -167,6 +171,7 @@ export function mapFactorySummaryDto(dto: FactorySummaryDto): FactorySummary {
     carbonBalance: dto.carbon_balance,
     latestSale: mapLatestSaleSummaryDto(dto.latest_sale),
     ...(dto.address !== undefined ? { address: dto.address } : {}),
+    ...(dto.purpose !== undefined ? { purpose: dto.purpose } : {}),
   };
 }
 
@@ -249,11 +254,18 @@ export function toFactorySummaryDto(model: FactorySummary): FactorySummaryDto {
         }
       : null,
     ...(model.address !== undefined ? { address: model.address } : {}),
+    ...(model.purpose !== undefined ? { purpose: model.purpose } : {}),
   };
 }
 
 export function toCreateFactoryRequestDto(input: CreateFactoryInput): CreateFactoryRequestDto {
-  return { name: input.name, address: input.address };
+  return {
+    factory_id: input.id.trim(),
+    name: input.name.trim(),
+    address: input.address.trim(),
+    purpose: input.purpose.trim(),
+    carbon_balance: input.carbonBalance,
+  };
 }
 
 export function toSaleRecordDto(model: SaleRecord): SaleRecordDto {

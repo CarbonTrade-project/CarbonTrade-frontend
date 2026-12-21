@@ -109,10 +109,10 @@ function AppContent() {
 
   useEffect(() => {
     const returnToPublicPage = () => navigate(ROUTES.factoryList);
-    window.addEventListener('carbontrade:unauthorized', returnToPublicPage);
+    window.addEventListener('carbontrade:session-expired', returnToPublicPage);
     window.addEventListener('carbontrade:remote-logout', returnToPublicPage);
     return () => {
-      window.removeEventListener('carbontrade:unauthorized', returnToPublicPage);
+      window.removeEventListener('carbontrade:session-expired', returnToPublicPage);
       window.removeEventListener('carbontrade:remote-logout', returnToPublicPage);
     };
   }, [navigate]);
