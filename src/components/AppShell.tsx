@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApiClient } from '../api/apiClientContext';
 import { getAccessToken } from '../api/authTokenStorage';
@@ -44,6 +44,14 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
   const location = useLocation();
   const client = useApiClient();
   const { currentUser, isLoading, logout } = useAuth();
+  const [factoryRefreshTick, setFactoryRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const handleFactoryUpdated = () => setFactoryRefreshTick((tick) => tick + 1);
+    window.addEventListener('carbontrade:factory-updated', handleFactoryUpdated);
+    return () =>
+      window.removeEventListener('carbontrade:factory-updated', handleFactoryUpdated);
+  }, []);
 
   const myFactoryId = currentUser
     ? currentUser.role === 'owner'
@@ -76,7 +84,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
   const factoryQuery = useAsyncQuery<FactorySummary | null>(
     client,
     showFactoryInHeader && activeFactoryId
-      ? `header-factory:${activeFactoryId}`
+      ? `header-factory:${activeFactoryId}:${factoryRefreshTick}`
       : 'header-factory:none',
     async () => {
       if (!showFactoryInHeader || !activeFactoryId) {
@@ -163,12 +171,18 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
               <nav className="auth-nav" aria-label="帳戶導覽">
                 {currentUser ? (
                   <div className="auth-user-bar" data-testid="auth-user-bar">
-                    <span className="auth-user-name">
-                      {currentUser.displayName}
-                    </span>
-                    <span className="auth-role-tag">
-                      {currentUser.role === 'owner' ? '廠區負責人' : '員工'}
-                    </span>
+                    <Link
+                      to={ROUTES.profile}
+                      className={`auth-profile-trigger${location.pathname === ROUTES.profile ? ' is-active' : ''}`}
+                      title="個人與工廠資訊設定"
+                    >
+                      <span className="auth-user-name">
+                        {currentUser.displayName}
+                      </span>
+                      <span className="auth-role-tag">
+                        {currentUser.role === 'owner' ? '廠區負責人' : '員工'}
+                      </span>
+                    </Link>
                     <button
                       type="button"
                       className="auth-signout-button"

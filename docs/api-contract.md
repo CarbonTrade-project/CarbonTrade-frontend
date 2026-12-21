@@ -3,6 +3,27 @@
 > Base URL：`/api/v1`（本機開發透過 Vite proxy 代理至 `http://127.0.0.1:8000`）
 > Content-Type：`application/json`
 
+## 0. 端點總覽
+
+| 端點 | 方法 | 權限 | 串接狀態 |
+|---|---|---|---|
+| `/api/v1/auth/me` | `GET` / `PATCH` | Bearer Token | 已接真實後端 |
+| `/api/v1/auth/login` | `POST` | AllowAny | 已接真實後端 |
+| `/api/v1/auth/register` | `POST` | AllowAny | 已接真實後端（含 `new_factory`） |
+| `/api/v1/auth/logout` | `POST` | AllowAny | 已接真實後端 |
+| `/api/v1/factories` | `GET` / `POST` | GET 公開 / POST 需登入 | 已接真實後端（支援 `?name__icontains=`） |
+| `/api/v1/factories/:factoryId` | `GET` / `PATCH` | GET 公開 / PATCH 需登入 | 已接真實後端 |
+| `/api/v1/factories/:factoryId/sales` | `GET` | AllowAny | 已接真實後端 |
+| `/api/v1/exchanges/:exchangeId` | `GET` | AllowAny | 已接真實後端 |
+| `/api/v1/factories/:factoryId/sensors` | `GET` / `POST` | 需登入（該廠） | 開發期暫由 `withMock` 模擬（支援 `?q=`） |
+| `/api/v1/factories/:factoryId/sensors/:sensorId` | `GET` / `PATCH` / `DELETE` | 需登入（該廠） | 開發期暫由 `withMock` 模擬 |
+| `/api/v1/factories/:factoryId/sensors/:sensorId/logs` | `GET` / `POST` | 需登入（該廠） | 開發期暫由 `withMock` 模擬 |
+| `/api/v1/factories/:factoryId/sensors/:sensorId/anomalies` | `GET` / `POST` | 需登入（該廠） | 開發期暫由 `withMock` 模擬（支援 `?q=`） |
+| `/api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId` | `PATCH` | 需登入（該廠） | 開發期暫由 `withMock` 模擬 |
+| `/api/v1/factories/:factoryId/employees` | `GET` / `POST` | 需登入（該廠） | 開發期暫由 `withMock` 模擬（支援 `?q=`） |
+| `/api/v1/factories/:factoryId/employees/:employeeId` | `PATCH` / `DELETE` | 需登入（負責人） | 開發期暫由 `withMock` 模擬 |
+| `/api/v1/factories/:factoryId/available-employees` | `GET` | 需登入（負責人） | 待後端補齊 |
+
 ---
 
 ## 1. 認證方式（Bearer Token）
@@ -56,6 +77,22 @@
 }
 ```
 - **401 Response**：未登入或憑證已過期。
+
+### 3.1.1 更新個人資訊
+- **PATCH** `/api/v1/auth/me`
+- **權限**：需帶有效 `Authorization: Bearer <token>`
+- **Request Body（皆為選填）**：
+```json
+{
+  "display_name": "林美華",
+  "job_title": "環安衛主管",
+  "telephone": "0912-345-678",
+  "current_password": "old_password",
+  "new_password": "new_password"
+}
+```
+> 若填寫 `new_password`，後端會驗證 `current_password` 是否正確。
+- **200 Response**：更新後的 `AuthUserDto`。
 
 ### 3.2 登入
 - **POST** `/api/v1/auth/login`
@@ -151,10 +188,14 @@
 }
 ```
 
-### 4.2 單一工廠資訊
+### 4.2 單一工廠資訊查詢與更新
 - **GET** `/api/v1/factories/:factoryId`
-- **權限**：公開（AllowAny）
-- **200 Response**：單筆 `FactorySummaryDto`（同上 `items` 元素）。
+  - **權限**：公開（AllowAny）
+  - **200 Response**：單筆 `FactorySummaryDto`（同上 `items` 元素）。
+- **PATCH** `/api/v1/factories/:factoryId`
+  - **權限**：需登入（IsAuthenticated）
+  - **Request Body（皆為選填）**：`{ "name", "address", "purpose", "carbon_balance" }`
+  - **200 Response**：更新後的 `FactorySummaryDto`。
 
 ### 4.3 建立工廠（已登入用）
 - **POST** `/api/v1/factories`

@@ -1,5 +1,10 @@
 import type { AuthService } from '../model/authInterface';
-import type { AuthUser, LoginInput, RegisterInput } from '../model/authTypes';
+import type {
+  AuthUser,
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from '../model/authTypes';
 import type { EmployeeRecord } from '../model/types';
 import {
   EmployeeCodec,
@@ -86,6 +91,17 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
       if (user.access_token) {
         setAccessToken(user.access_token);
       }
+      return mapAuthUser(user);
+    },
+
+    async updateProfile(input: UpdateProfileInput): Promise<AuthUser> {
+      const user = await api.patch<AuthUserDto>(API_ROUTES.auth.me(), {
+        ...(input.displayName !== undefined ? { display_name: input.displayName } : {}),
+        ...(input.jobTitle !== undefined ? { job_title: input.jobTitle } : {}),
+        ...(input.telephone !== undefined ? { telephone: input.telephone } : {}),
+        ...(input.currentPassword ? { current_password: input.currentPassword } : {}),
+        ...(input.newPassword ? { new_password: input.newPassword } : {}),
+      });
       return mapAuthUser(user);
     },
 
