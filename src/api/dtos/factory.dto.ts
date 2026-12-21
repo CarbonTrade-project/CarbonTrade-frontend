@@ -1,4 +1,8 @@
-import type { CreateFactoryInput, FactorySummary } from '../../model/types';
+import type {
+  CreateFactoryInput,
+  FactorySummary,
+  UpdateFactoryInput,
+} from '../../model/types';
 
 export interface FactorySummaryDto {
   readonly factory_id: string;
@@ -33,5 +37,12 @@ export const FactoryCodec = {
     address: input.address.trim(),
     purpose: input.purpose.trim(),
     carbon_balance: input.carbonBalance,
+  }),
+
+  toUpdate: (input: UpdateFactoryInput) => ({
+    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+    ...(input.address !== undefined ? { address: input.address.trim() } : {}),
+    ...(input.purpose !== undefined ? { purpose: input.purpose.trim() } : {}),
+    ...(input.carbonBalance !== undefined ? { carbon_balance: input.carbonBalance } : {}),
   }),
 };

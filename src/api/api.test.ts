@@ -18,6 +18,7 @@ import {
   getFactoryById,
   listFactories,
   searchFactoriesByName,
+  updateFactory,
 } from './endpoints/factory.api';
 import { getSensorsByFactory } from './endpoints/sensor.api';
 import { createHttpAuthService } from './httpAuthService';
@@ -456,6 +457,78 @@ describe('Fetch Transport, Domain APIs & withMock', () => {
       expect(getAccessToken()).toBeNull();
     } finally {
       clearAccessToken();
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('updates user profile via PATCH /api/v1/auth/me and factory via PATCH /api/v1/factories/:id', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (init?.method === 'PATCH' && url === 'https://api.example.com/api/v1/auth/me') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            user_id: '7',
+            username: 'alice',
+            display_name: body.display_name,
+            role: 'owner',
+            owned_factory_ids: ['B000000001'],
+            assigned_factory_ids: [],
+            job_title: body.job_title,
+            telephone: body.telephone,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (init?.method === 'PATCH' && url === 'https://api.example.com/api/v1/factories/B000000001') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            factory_id: 'B000000001',
+            name: body.name,
+            address: body.address,
+            purpose: body.purpose,
+            carbon_balance: body.carbon_balance,
+            latest_sale: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      return new Response(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    try {
+      const authService = createHttpAuthService('https://api.example.com');
+      const updatedUser = await authService.updateProfile({
+        displayName: 'Alice Lin',
+        jobTitle: '廠長',
+        telephone: '0912-345-678',
+      });
+      expect(updatedUser.displayName).toBe('Alice Lin');
+      expect(updatedUser.jobTitle).toBe('廠長');
+
+      const client = createApiClient(
+        createFetchTransport({ baseUrl: 'https://api.example.com', fetchImpl: fetchSpy }),
+      );
+      const updatedFactory = await updateFactory(client, 'B000000001', {
+        name: '晶昇二廠',
+        address: '新竹市東區光復路99號',
+        purpose: '先進封裝',
+        carbonBalance: 12000.5,
+      });
+      expect(updatedFactory).toMatchObject({
+        id: 'B000000001',
+        name: '晶昇二廠',
+        address: '新竹市東區光復路99號',
+        purpose: '先進封裝',
+        carbonBalance: 12000.5,
+      });
+    } finally {
       fetchSpy.mockRestore();
     }
   });

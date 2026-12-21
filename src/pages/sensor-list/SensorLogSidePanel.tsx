@@ -12,12 +12,14 @@ import { SensorLogTable } from '../sensor-log/SensorLogTable';
 export interface SensorLogSidePanelProps {
   readonly factoryId: string;
   readonly sensor: SensorDetails;
+  readonly openLogId?: string;
   readonly onCollapse: () => void;
 }
 
 export function SensorLogSidePanel({
   factoryId,
   sensor,
+  openLogId,
   onCollapse,
 }: SensorLogSidePanelProps) {
   const client = useApiClient();
@@ -61,7 +63,11 @@ export function SensorLogSidePanel({
             description={`感測器 ${sensor.id} 尚無日誌紀錄。`}
           />
         ) : (
-          <SensorLogTable entries={queryState.data} sensor={sensor} />
+          <SensorLogTable
+            entries={queryState.data}
+            sensor={sensor}
+            openLogId={openLogId}
+          />
         )
       ) : null}
     </section>

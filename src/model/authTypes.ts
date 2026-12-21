@@ -93,3 +93,11 @@ export interface RegisterInput {
   readonly jobTitle?: string;
   readonly telephone?: string;
 }
+
+export interface UpdateProfileInput {
+  readonly displayName?: string;
+  readonly jobTitle?: string;
+  readonly telephone?: string;
+  readonly currentPassword?: string;
+  readonly newPassword?: string;
+}

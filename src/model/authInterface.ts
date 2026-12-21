@@ -1,4 +1,9 @@
-import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
+import type {
+  AuthUser,
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from './authTypes';
 import type { EmployeeRecord } from './types';
 
 /**
@@ -10,6 +15,7 @@ export interface AuthService {
   getCurrentUser(): Promise<AuthUser | null>;
   login(input: LoginInput): Promise<AuthUser>;
   register(input: RegisterInput): Promise<AuthUser>;
+  updateProfile(input: UpdateProfileInput): Promise<AuthUser>;
   logout(): Promise<void>;
   searchAvailableEmployeeForFactory(
     factoryId: string,

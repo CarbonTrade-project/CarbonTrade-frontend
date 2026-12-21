@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type {
   AnomalyRecord,
   AnomalyResolutionStatus,
@@ -14,9 +13,10 @@ export interface AnomalyTableRow {
 }
 
 export interface FactoryAnomalyTableProps {
-  readonly factoryId: string;
   readonly rows: readonly AnomalyTableRow[];
   readonly canOperate: boolean;
+  readonly onSelectSensor: (sensor: SensorDetails) => void;
+  readonly onSelectLog: (sensor: SensorDetails, logId: string) => void;
   readonly onUpdateAnomaly: (
     sensorId: string,
     anomaly: AnomalyRecord,
@@ -25,9 +25,10 @@ export interface FactoryAnomalyTableProps {
 }
 
 export function FactoryAnomalyTable({
-  factoryId,
   rows,
   canOperate,
+  onSelectSensor,
+  onSelectLog,
   onUpdateAnomaly,
 }: FactoryAnomalyTableProps) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -88,12 +89,18 @@ export function FactoryAnomalyTable({
               {rows.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((row) => {
                 const { anomaly, sensor } = row;
                 const isBusy = busyAnomalyId === anomaly.id;
-                const logsHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensor.id)}/log`;
-                const sensorHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensor.id)}`;
                 return (
                   <tr key={anomaly.id} data-testid={`anomaly-row-${anomaly.id}`}>
                     <td className="numeric">{anomaly.id}</td>
-                    <td><Link to={sensorHref}>{sensor.id}</Link></td>
+                    <td className="numeric">
+                      <button
+                        type="button"
+                        className="inline-link-button"
+                        onClick={() => onSelectSensor(sensor)}
+                      >
+                        {sensor.id}
+                      </button>
+                    </td>
                     <td><div className="anomaly-type">{anomaly.type}</div></td>
                     <td><div className="anomaly-description">{anomaly.description}</div></td>
                     <td>
@@ -123,13 +130,14 @@ export function FactoryAnomalyTable({
                       {anomaly.logIds.length > 0 ? (
                         <div className="anomaly-log-links">
                           {anomaly.logIds.map((logId) => (
-                            <Link
+                            <button
                               key={logId}
-                              to={logsHref}
-                              state={{ openLogId: logId }}
+                              type="button"
+                              className="inline-link-button numeric"
+                              onClick={() => onSelectLog(sensor, logId)}
                             >
                               {logId}
-                            </Link>
+                            </button>
                           ))}
                         </div>
                       ) : <span>—</span>}

@@ -1,4 +1,8 @@
-import type { CreateFactoryInput, FactorySummary } from '../../model/types';
+import type {
+  CreateFactoryInput,
+  FactorySummary,
+  UpdateFactoryInput,
+} from '../../model/types';
 import type { ApiClient } from '../apiClient';
 import { isNotFoundError } from '../apiError';
 import { API_ROUTES } from '../apiRoutes';
@@ -47,6 +51,18 @@ export async function createFactory(
   const dto = await client.post<FactorySummaryDto>(
     API_ROUTES.factories.list(),
     FactoryCodec.toCreate(input),
+  );
+  return FactoryCodec.fromApi(dto);
+}
+
+export async function updateFactory(
+  client: ApiClient,
+  factoryId: string,
+  input: UpdateFactoryInput,
+): Promise<FactorySummary> {
+  const dto = await client.patch<FactorySummaryDto>(
+    API_ROUTES.factories.detail(factoryId),
+    FactoryCodec.toUpdate(input),
   );
   return FactoryCodec.fromApi(dto);
 }

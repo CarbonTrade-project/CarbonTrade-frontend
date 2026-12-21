@@ -1848,3 +1848,81 @@ input:focus-visible {
 .factory-card--own .factory-card-metrics {
   background: rgba(255, 255, 255, 0.72);
 }
+
+/* Profile Trigger & Modal */
+.auth-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.auth-profile-trigger:hover {
+  background: var(--surface-subtle);
+  border-color: var(--rule);
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-password-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-light);
+}
+
+/* Dedicated Profile & Factory Settings Page */
+.auth-profile-trigger {
+  text-decoration: none;
+}
+
+.auth-profile-trigger.is-active {
+  background: var(--surface-subtle);
+  border-color: var(--accent);
+}
+
+.profile-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.profile-page-single {
+  max-width: 560px;
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.profile-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-light);
+}
+
+@media (max-width: 860px) {
+  .profile-page-grid {
+    grid-template-columns: 1fr;
+  }
+}

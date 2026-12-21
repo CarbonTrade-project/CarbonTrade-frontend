@@ -20,6 +20,7 @@ import { FactoryAnomaliesPage } from './pages/factory-activity/FactoryAnomaliesP
 import { ExchangeDetailsPage } from './pages/exchange-details/ExchangeDetailsPage';
 import { FactoryListPage } from './pages/factory-list/FactoryListPage';
 import { LoginPage } from './pages/login/LoginPage';
+import { ProfilePage } from './pages/profile/ProfilePage';
 import { RegisterPage } from './pages/register/RegisterPage';
 import { SaleRecordsPage } from './pages/sale-records/SaleRecordsPage';
 import { SensorDetailsPage } from './pages/sensor-details/SensorDetailsPage';
@@ -126,6 +127,7 @@ function AppContent() {
           <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
           <Route path={ROUTES.login} element={<LoginPage />} />
           <Route path={ROUTES.register} element={<RegisterPage />} />
+          <Route path={ROUTES.profile} element={<ProfilePage />} />
           <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
           <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
           <Route path="/factories/:factoryId/exchanges/:exchangeId" element={<ExchangeDetailsPage />} />

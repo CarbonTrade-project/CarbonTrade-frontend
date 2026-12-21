@@ -23,6 +23,13 @@ export interface CreateFactoryInput {
   readonly carbonBalance: number;
 }
 
+export interface UpdateFactoryInput {
+  readonly name?: string;
+  readonly address?: string;
+  readonly purpose?: string;
+  readonly carbonBalance?: number;
+}
+
 export interface SaleRecord {
   readonly id: string;
   readonly factoryId: string;

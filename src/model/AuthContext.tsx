@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { clearAccessToken } from '../api/authTokenStorage';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import type { AuthService } from './authInterface';
-import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
+import type {
+  AuthUser,
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from './authTypes';
 
 export interface AuthProviderProps {
   readonly service: AuthService;
@@ -96,6 +101,15 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
     [service],
   );
 
+  const updateProfile = useCallback(
+    async (input: UpdateProfileInput): Promise<AuthUser> => {
+      const user = await service.updateProfile(input);
+      setSession({ service, user, ready: true });
+      return user;
+    },
+    [service],
+  );
+
   const logout = useCallback(async (): Promise<void> => {
     if (logoutInProgress.current) return;
     logoutInProgress.current = true;
@@ -125,9 +139,10 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
       isLoading,
       login,
       register,
+      updateProfile,
       logout,
     }),
-    [service, currentUser, isLoading, login, register, logout],
+    [service, currentUser, isLoading, login, register, updateProfile, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

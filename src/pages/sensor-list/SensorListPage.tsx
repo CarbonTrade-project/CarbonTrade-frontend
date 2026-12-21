@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FactoryHeaderTabs } from '../../components/FactoryHeaderTabs';
 import { Pagination } from '../../components/Pagination';
@@ -9,24 +9,16 @@ import {
   TableSkeleton,
 } from '../../components/QueryStateView';
 import { AddSensorForm } from './AddSensorForm';
+import { SensorDrawer } from './SensorDrawer';
 import { SensorIdFilter } from './SensorIdFilter';
-import { SensorLogSidePanel } from './SensorLogSidePanel';
-import { SensorSidePanel } from './SensorSidePanel';
 import { SensorTable } from './SensorTable';
 import { useSensorListController } from './useSensorListController';
-
-const DRAWER_EXIT_MS = 230;
 
 export function SensorListPage() {
   const { factoryId = '' } = useParams();
   const [page, setPage] = useState(1);
   const [activeSensorId, setActiveSensorId] = useState<string | null>(null);
-  const [isDrawerClosing, setIsDrawerClosing] = useState(false);
-  const [isLogExpanded, setIsLogExpanded] = useState(false);
-  const [isLogClosing, setIsLogClosing] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const drawerCloseTimerRef = useRef<number | null>(null);
-  const logCloseTimerRef = useRef<number | null>(null);
   const pageSize = 20;
 
   const {
@@ -39,65 +31,6 @@ export function SensorListPage() {
     updateSensor,
     deleteSensor,
   } = useSensorListController(factoryId);
-
-  const clearTimers = useCallback(() => {
-    if (drawerCloseTimerRef.current !== null) {
-      window.clearTimeout(drawerCloseTimerRef.current);
-      drawerCloseTimerRef.current = null;
-    }
-    if (logCloseTimerRef.current !== null) {
-      window.clearTimeout(logCloseTimerRef.current);
-      logCloseTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => clearTimers, [clearTimers]);
-
-  const requestCloseDrawer = useCallback(() => {
-    if (!activeSensorId || isDrawerClosing) return;
-    setIsDrawerClosing(true);
-    drawerCloseTimerRef.current = window.setTimeout(() => {
-      setActiveSensorId(null);
-      setIsLogExpanded(false);
-      setIsLogClosing(false);
-      setIsDrawerClosing(false);
-      drawerCloseTimerRef.current = null;
-    }, DRAWER_EXIT_MS);
-  }, [activeSensorId, isDrawerClosing]);
-
-  const requestCollapseLog = useCallback(() => {
-    if (!isLogExpanded || isLogClosing) return;
-    setIsLogClosing(true);
-    logCloseTimerRef.current = window.setTimeout(() => {
-      setIsLogExpanded(false);
-      setIsLogClosing(false);
-      logCloseTimerRef.current = null;
-    }, DRAWER_EXIT_MS);
-  }, [isLogClosing, isLogExpanded]);
-
-  const requestToggleLog = useCallback(() => {
-    if (isLogExpanded && !isLogClosing) {
-      requestCollapseLog();
-      return;
-    }
-    if (logCloseTimerRef.current !== null) {
-      window.clearTimeout(logCloseTimerRef.current);
-      logCloseTimerRef.current = null;
-    }
-    setIsLogClosing(false);
-    setIsLogExpanded(true);
-  }, [isLogClosing, isLogExpanded, requestCollapseLog]);
-
-  useEffect(() => {
-    if (!activeSensorId) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        requestCloseDrawer();
-      }
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [activeSensorId, requestCloseDrawer]);
 
   const backToFactoryList = {
     label: '返回工廠列表',
@@ -194,13 +127,7 @@ export function SensorListPage() {
                 currentPage * pageSize,
               )}
               selectedSensorId={activeSensor?.id ?? null}
-              onSelectSensor={(sensor) => {
-                clearTimers();
-                setIsDrawerClosing(false);
-                setIsLogClosing(false);
-                setActiveSensorId(sensor.id);
-                setIsLogExpanded(false);
-              }}
+              onSelectSensor={(sensor) => setActiveSensorId(sensor.id)}
             />
             <Pagination
               currentPage={currentPage}
@@ -213,40 +140,16 @@ export function SensorListPage() {
       </div>
 
       {activeSensor ? (
-        <div
-          className={`sensor-drawer-backdrop${isDrawerClosing ? ' is-closing' : ''}`}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              requestCloseDrawer();
-            }
-          }}
-        >
-          <div className={`sensor-drawer-stack${isDrawerClosing ? ' is-closing' : ''}`}>
-            {isLogExpanded ? (
-              <div className={`sensor-log-wrapper${isLogClosing || isDrawerClosing ? ' is-closing' : ''}`}>
-                <SensorLogSidePanel
-                  factoryId={factory.id}
-                  sensor={activeSensor}
-                  onCollapse={requestCollapseLog}
-                />
-              </div>
-            ) : null}
-
-            <SensorSidePanel
-              key={activeSensor.id}
-              factoryId={factory.id}
-              factoryName={factory.name}
-              sensor={activeSensor}
-              canManage={canManageSensors}
-              isLogExpanded={isLogExpanded && !isLogClosing}
-              onToggleLog={requestToggleLog}
-              onUpdateSensor={updateSensor}
-              onDeleteSensor={deleteSensor}
-              onClose={requestCloseDrawer}
-            />
-          </div>
-        </div>
+        <SensorDrawer
+          key={activeSensor.id}
+          factoryId={factory.id}
+          factoryName={factory.name}
+          sensor={activeSensor}
+          canManage={canManageSensors}
+          onUpdateSensor={updateSensor}
+          onDeleteSensor={deleteSensor}
+          onClose={() => setActiveSensorId(null)}
+        />
       ) : null}
 
       {isAddOpen ? (
