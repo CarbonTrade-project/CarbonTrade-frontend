@@ -263,8 +263,7 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
       "factory_id": "F-101",
       "name": "Lin Mei-Hua",
       "job_title": "Plant Operations Manager",
-      "telephone": "02-2718-4401",
-      "is_company_employee": true
+      "telephone": "02-2718-4401"
     }
   ]
 }
@@ -370,14 +369,14 @@ When a sensor has no log entries, return `200 OK` with `{ "items": [] }`.
 - **Method & Path**: `POST /api/v1/factories/:factoryId/employees`
 - **Route Key**: `API_ROUTES.factories.employees(factoryId)`
 - **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
-- **Request Body**: `{ "employee_id"?: "E-105", "name", "job_title", "telephone", "is_company_employee": true }`
+- **Request Body**: `{ "employee_id"?: "E-105", "name", "job_title", "telephone" }`
 - **Response (`201 Created`)**: `EmployeeRecordDto`.
 
 #### Update Employee Record
 - **Method & Path**: `PATCH /api/v1/factories/:factoryId/employees/:employeeId`
 - **Route Key**: `API_ROUTES.factories.employeeDetail(factoryId, employeeId)`
 - **Authorization**: Factory Owner of `:factoryId` only (`403` otherwise).
-- **Request Body**: `{ "name", "job_title", "telephone", "is_company_employee": false }`
+- **Request Body**: `{ "name", "job_title", "telephone" }`
 - **Response (`200 OK`)**: Updated `EmployeeRecordDto`.
 
 #### Delete Employee Record

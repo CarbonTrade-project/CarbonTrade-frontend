@@ -295,7 +295,6 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       name: '林美華',
       jobTitle: '廠務營運經理',
       telephone: '02-2718-4401',
-      isCompanyEmployee: true,
     },
     {
       id: 'E-102',
@@ -303,7 +302,6 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       name: '陳韋廷',
       jobTitle: '環境法規主管',
       telephone: '02-2718-4418',
-      isCompanyEmployee: false,
     },
     {
       id: 'E-201',
@@ -311,7 +309,6 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       name: '王志豪',
       jobTitle: '廠區安全工程師',
       telephone: '04-2359-7102',
-      isCompanyEmployee: true,
     },
     {
       id: 'E-202',
@@ -319,7 +316,6 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       name: '吳佩珊',
       jobTitle: '碳盤查專員',
       telephone: '04-2359-7115',
-      isCompanyEmployee: false,
     },
     {
       id: 'E-301',
@@ -327,7 +323,6 @@ export const DEFAULT_SAMPLE_DATASET: SampleDataset = {
       name: '黃佳玲',
       jobTitle: '廠區主管',
       telephone: '06-505-3209',
-      isCompanyEmployee: true,
     },
   ],
 };
@@ -1035,7 +1030,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000001",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-001"
   },
   {
@@ -1043,7 +1037,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000002",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-002"
   },
   {
@@ -1051,7 +1044,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000003",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-003"
   },
   {
@@ -1059,7 +1051,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000004",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-004"
   },
   {
@@ -1067,7 +1058,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000005",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-005"
   },
   {
@@ -1075,7 +1065,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000006",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-006"
   },
   {
@@ -1083,7 +1072,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000007",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-007"
   },
   {
@@ -1091,7 +1079,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000008",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-008"
   },
   {
@@ -1099,7 +1086,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000009",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-009"
   },
   {
@@ -1107,7 +1093,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000010",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-010"
   },
   {
@@ -1115,7 +1100,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000011",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-011"
   },
   {
@@ -1123,7 +1107,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000012",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-012"
   },
   {
@@ -1131,7 +1114,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000013",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-013"
   },
   {
@@ -1139,7 +1121,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000014",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-014"
   },
   {
@@ -1147,7 +1128,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000015",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-015"
   },
   {
@@ -1155,7 +1135,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000016",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-016"
   },
   {
@@ -1163,7 +1142,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000017",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-017"
   },
   {
@@ -1171,7 +1149,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000018",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-018"
   },
   {
@@ -1179,7 +1156,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000019",
     "jobTitle": "設備工程師",
-    "isCompanyEmployee": true,
     "id": "P-TEST-019"
   },
   {
@@ -1187,7 +1163,6 @@ export const PAGINATION_SAMPLE_DATASET: SampleDataset = {
     "factoryId": "F-101",
     "telephone": "0900000020",
     "jobTitle": "資料管理員",
-    "isCompanyEmployee": false,
     "id": "P-TEST-020"
   }
 ]],
@@ -1262,7 +1237,6 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
       name: '張育誠',
       jobTitle: '工廠主管',
       telephone: '07-812-9001',
-      isCompanyEmployee: true,
     },
     {
       id: 'E-902',
@@ -1270,7 +1244,6 @@ export const SECONDARY_SAMPLE_DATASET: SampleDataset = {
       name: '蔡怡君',
       jobTitle: '實驗室營運主管',
       telephone: '03-577-2204',
-      isCompanyEmployee: false,
     },
   ],
 };

@@ -74,7 +74,6 @@ export interface EmployeeRecord {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export interface CreateSensorInput {
@@ -121,14 +120,12 @@ export interface CreateEmployeeInput {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export interface UpdateEmployeeInput {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export type QueryState<T> =

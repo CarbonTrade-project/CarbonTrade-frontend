@@ -341,7 +341,6 @@ export function createMockApiTransport(
               name: body.name ?? '',
               jobTitle: body.job_title ?? '',
               telephone: body.telephone ?? '',
-              isCompanyEmployee: body.is_company_employee ?? true,
             },
           );
           return okResponse(toEmployeeRecordDto(created), 201);
@@ -363,7 +362,6 @@ export function createMockApiTransport(
               name: body.name ?? '',
               jobTitle: body.job_title ?? '',
               telephone: body.telephone ?? '',
-              isCompanyEmployee: body.is_company_employee ?? true,
             },
           );
           return okResponse(toEmployeeRecordDto(updated));

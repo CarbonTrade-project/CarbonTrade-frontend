@@ -298,7 +298,6 @@ export function createSampleAuthService(
     async addEmployeeToFactory(
       factoryId: string,
       employeeUserId: string,
-      isCompanyEmployee = true,
     ): Promise<EmployeeRecord> {
       if (!currentUser) {
         throw new Error('請先登入，才能管理工廠員工。');
@@ -337,7 +336,6 @@ export function createSampleAuthService(
         name: targetAccount.displayName,
         jobTitle: targetAccount.jobTitle ?? 'Factory Employee',
         telephone: targetAccount.telephone ?? '—',
-        isCompanyEmployee,
       };
       membershipStore.addEmployee(record);
       return record;

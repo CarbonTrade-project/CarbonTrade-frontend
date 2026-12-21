@@ -19,10 +19,7 @@ export interface EmployeeListControllerResult {
   readonly queryState: QueryState<EmployeeListPageData>;
   readonly canManageEmployees: boolean;
   searchAvailableEmployee: (query: string) => Promise<AuthUser | null>;
-  addEmployee: (
-    employeeUserId: string,
-    isCompanyEmployee?: boolean,
-  ) => Promise<void>;
+  addEmployee: (employeeUserId: string) => Promise<void>;
   updateEmployee: (
     employeeId: string,
     input: UpdateEmployeeInput,
@@ -71,13 +68,9 @@ export function useEmployeeListController(
   }, [canManageEmployees]);
 
   const addEmployee = useCallback(
-    async (employeeUserId: string, isCompanyEmployee = true): Promise<void> => {
+    async (employeeUserId: string): Promise<void> => {
       assertCanManage();
-      await authService.addEmployeeToFactory(
-        factoryId,
-        employeeUserId,
-        isCompanyEmployee,
-      );
+      await authService.addEmployeeToFactory(factoryId, employeeUserId);
       setRefreshTick((tick) => tick + 1);
     },
     [assertCanManage, authService, factoryId],

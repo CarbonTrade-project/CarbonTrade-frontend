@@ -560,7 +560,6 @@ export function createSampleQueryService(
         name,
         jobTitle,
         telephone,
-        isCompanyEmployee: Boolean(input.isCompanyEmployee),
       };
       employees.push(created);
       return { ...created };
@@ -594,7 +593,6 @@ export function createSampleQueryService(
           name,
           jobTitle,
           telephone,
-          isCompanyEmployee: Boolean(input.isCompanyEmployee),
         };
         employees[index] = updated;
         if (membershipStore.hasEmployee(factoryId, employeeId)) {
@@ -610,7 +608,6 @@ export function createSampleQueryService(
           name,
           jobTitle,
           telephone,
-          isCompanyEmployee: Boolean(input.isCompanyEmployee),
         };
         membershipStore.updateEmployee(updated);
         return { ...updated };

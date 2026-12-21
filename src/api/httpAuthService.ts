@@ -93,13 +93,11 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
     async addEmployeeToFactory(
       factoryId: string,
       employeeUserId: string,
-      isCompanyEmployee = true,
     ): Promise<EmployeeRecord> {
       const employee = await api.post<EmployeeRecordDto>(
         API_ROUTES.factories.employees(factoryId),
         {
           employee_user_id: employeeUserId,
-          is_company_employee: isCompanyEmployee,
         },
       );
       return mapEmployeeRecordDto(employee);

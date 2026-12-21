@@ -68,7 +68,6 @@ export function EmployeeTable({
         name: trimmedName,
         jobTitle: trimmedTitle,
         telephone: trimmedTel,
-        isCompanyEmployee: employees.find((employee) => employee.id === employeeId)?.isCompanyEmployee ?? true,
       });
       setEditingId(null);
     } catch (err) {

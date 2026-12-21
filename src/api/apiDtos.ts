@@ -132,14 +132,12 @@ export interface CreateEmployeeRequestDto {
   readonly name: string;
   readonly job_title: string;
   readonly telephone: string;
-  readonly is_company_employee: boolean;
 }
 
 export interface UpdateEmployeeRequestDto {
   readonly name: string;
   readonly job_title: string;
   readonly telephone: string;
-  readonly is_company_employee: boolean;
 }
 
 export interface EmployeeRecordDto {
@@ -148,7 +146,6 @@ export interface EmployeeRecordDto {
   readonly name: string;
   readonly job_title: string;
   readonly telephone: string;
-  readonly is_company_employee?: boolean;
 }
 
 export function mapLatestSaleSummaryDto(
@@ -237,7 +234,6 @@ export function mapEmployeeRecordDto(dto: EmployeeRecordDto): EmployeeRecord {
     name: dto.name,
     jobTitle: dto.job_title,
     telephone: dto.telephone,
-    isCompanyEmployee: dto.is_company_employee ?? true,
   };
 }
 
@@ -396,7 +392,6 @@ export function toCreateEmployeeRequestDto(
     name: input.name,
     job_title: input.jobTitle,
     telephone: input.telephone,
-    is_company_employee: input.isCompanyEmployee,
   };
 }
 
@@ -407,7 +402,6 @@ export function toUpdateEmployeeRequestDto(
     name: input.name,
     job_title: input.jobTitle,
     telephone: input.telephone,
-    is_company_employee: input.isCompanyEmployee,
   };
 }
 
@@ -418,6 +412,5 @@ export function toEmployeeRecordDto(model: EmployeeRecord): EmployeeRecordDto {
     name: model.name,
     job_title: model.jobTitle,
     telephone: model.telephone,
-    is_company_employee: model.isCompanyEmployee,
   };
 }

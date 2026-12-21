@@ -202,22 +202,18 @@ describe('Mock API Transport & ApiFactoryQueryService', () => {
     expect(resolvedAnomaly.handlerEmployeeIds).toEqual(['USR-EMP-1']);
     expect(resolvedAnomaly.updatedBy).toBe('USR-EMP-1');
 
-    // Employee create, update (including isCompanyEmployee), delete
+    // Employee create, update, delete
     const createdEmp = await service.createEmployee('F-101', {
       name: 'Lin External',
       jobTitle: 'External Auditor',
       telephone: '02-2718-9999',
-      isCompanyEmployee: false,
     });
-    expect(createdEmp.isCompanyEmployee).toBe(false);
 
     const updatedEmp = await service.updateEmployee('F-101', createdEmp.id, {
       name: 'Lin Internal',
       jobTitle: 'Senior Auditor',
       telephone: '02-2718-9998',
-      isCompanyEmployee: true,
     });
-    expect(updatedEmp.isCompanyEmployee).toBe(true);
     expect(updatedEmp.name).toBe('Lin Internal');
 
     await service.deleteEmployee('F-101', createdEmp.id);
