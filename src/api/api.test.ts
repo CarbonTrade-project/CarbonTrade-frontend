@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApiClient, createFetchTransport } from './apiClient';
+import {
+  createApiClient,
+  createFetchTransport,
+  withMock,
+} from './apiClient';
 import {
   ApiError,
   getApiErrorMessage,
@@ -7,8 +11,15 @@ import {
   normalizeApiError,
   parseHttpErrorResponse,
 } from './apiError';
-import { createApiFactoryQueryService } from './apiFactoryQueryService';
 import { clearAccessToken, getAccessToken } from './authTokenStorage';
+import { updateAnomaly } from './endpoints/anomaly.api';
+import {
+  createFactory,
+  getFactoryById,
+  listFactories,
+  searchFactoriesByName,
+} from './endpoints/factory.api';
+import { getSensorsByFactory } from './endpoints/sensor.api';
 import { createHttpAuthService } from './httpAuthService';
 import {
   API_ROUTES,
@@ -71,7 +82,7 @@ describe('API Error Handling', () => {
   });
 });
 
-describe('Fetch Transport & ApiFactoryQueryService', () => {
+describe('Fetch Transport, Domain APIs & withMock', () => {
   it('fetches factories and handles 404 and 500 responses', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const url = typeof input === 'string' ? input : input.toString();
@@ -111,15 +122,14 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       );
     });
 
-    const transport = createFetchTransport({
-      baseUrl: 'https://api.example.com/',
-      fetchImpl: fetchMock,
-    });
-    const service = createApiFactoryQueryService(createApiClient(transport), {
-      sourceLabel: 'Live API',
-    });
+    const client = createApiClient(
+      createFetchTransport({
+        baseUrl: 'https://api.example.com/',
+        fetchImpl: fetchMock,
+      }),
+    );
 
-    const factories = await service.listFactories();
+    const factories = await listFactories(client);
     expect(factories).toEqual([
       {
         id: 'F-700',
@@ -132,9 +142,9 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       },
     ]);
 
-    expect(await service.getFactoryById('MISSING')).toBeNull();
+    expect(await getFactoryById(client, 'MISSING')).toBeNull();
 
-    await expect(service.getFactoryById('BOOM')).rejects.toMatchObject({
+    await expect(getFactoryById(client, 'BOOM')).rejects.toMatchObject({
       code: 'SERVER_ERROR',
       status: 500,
       message: 'Upstream failure',
@@ -170,15 +180,14 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     ));
-    const service = createApiFactoryQueryService(
-      createApiClient(createFetchTransport({
+    const client = createApiClient(
+      createFetchTransport({
         baseUrl: 'https://api.example.com',
         fetchImpl: fetchMock,
-      })),
-      { sourceLabel: 'Live API' },
+      }),
     );
 
-    const anomaly = await service.updateAnomaly('F-101', 'S-101', 'ANM-101', {
+    const anomaly = await updateAnomaly(client, 'F-101', 'S-101', 'ANM-101', {
       resolutionStatus: 'resolved',
       updatedBy: 'USR-EMP-1',
     });
@@ -235,18 +244,18 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       });
     });
 
-    const service = createApiFactoryQueryService(
-      createApiClient(createFetchTransport({
+    const client = createApiClient(
+      createFetchTransport({
         baseUrl: 'https://api.example.com',
         fetchImpl: fetchMock,
-      })),
+      }),
     );
 
-    const matches = await service.searchFactoriesByName(' 晶昇 ');
+    const matches = await searchFactoriesByName(client, ' 晶昇 ');
     expect(matches).toHaveLength(1);
     expect(matches[0].id).toBe('B000000001');
 
-    const created = await service.createFactory({
+    const created = await createFactory(client, {
       id: 'B000000002',
       name: '新綠能廠',
       address: '台中市西屯區工業路88號',
@@ -271,6 +280,50 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
       carbonBalance: 500.5,
       latestSale: null,
     });
+  });
+
+  it('uses injected mock data when matched and falls back to real fetch otherwise', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(
+      JSON.stringify({
+        items: [
+          {
+            factory_id: 'F-LIVE',
+            name: 'Live Factory',
+            carbon_balance: 100,
+            latest_sale: null,
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    ));
+
+    const transport = withMock({
+      'GET /api/v1/factories/:factoryId/sensors': ({ params }) => ({
+        items: [
+          {
+            sensor_id: 'S-MOCK',
+            factory_id: params.factoryId,
+            manufacturer_model: 'Mock Sensor',
+            measurement_range: '0-1000 ppm',
+            notes: 'Injected via withMock',
+          },
+        ],
+      }),
+    })(createFetchTransport({ baseUrl: 'https://api.example.com', fetchImpl: fetchMock }));
+
+    const client = createApiClient(transport);
+
+    // Mocked route: returns mock data without calling fetch
+    const sensors = await getSensorsByFactory(client, 'F-LIVE');
+    expect(sensors).toHaveLength(1);
+    expect(sensors[0].id).toBe('S-MOCK');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Unmocked route: falls through to real fetch
+    const factories = await listFactories(client);
+    expect(factories).toHaveLength(1);
+    expect(factories[0].id).toBe('F-LIVE');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('sends new_factory inside POST /api/v1/auth/register when registering an owner with a new factory', async () => {
@@ -388,7 +441,6 @@ describe('Fetch Transport & ApiFactoryQueryService', () => {
     try {
       const authService = createHttpAuthService('https://api.example.com');
 
-      // When no token is stored, getCurrentUser returns null without calling fetch.
       expect(await authService.getCurrentUser()).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
 

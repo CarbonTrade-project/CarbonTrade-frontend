@@ -1,4 +1,5 @@
 import { getAccessToken } from './authTokenStorage';
+import { matchRouteTemplate } from './apiRoutes';
 import {
   ApiError,
   isUnauthorizedError,
@@ -24,6 +25,20 @@ export interface ApiResponse {
 
 export type ApiTransport = (request: ApiRequest) => Promise<ApiResponse>;
 export type ApiTransportWrapper = (transport: ApiTransport) => ApiTransport;
+
+export interface MockRouteContext {
+  readonly request: ApiRequest;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+export type MockRouteHandler = (
+  context: MockRouteContext,
+) => unknown | ApiResponse | Promise<unknown | ApiResponse>;
+
+/**
+ * 以 `"METHOD /api/v1/..."` 為 key 的 mock 對應表，支援 `:param` 路由參數。
+ */
+export type MockRouteTable = Readonly<Record<string, MockRouteHandler>>;
 
 export interface FetchTransportOptions {
   readonly baseUrl?: string;
@@ -176,6 +191,56 @@ export function createFetchTransport(
         request.signal.removeEventListener('abort', handleExternalAbort);
       }
     }
+  };
+}
+
+/**
+ * Mock 資料注入組合器：符合 mocks 路由表就回傳 mock，沒設定就走原本的真實 API。
+ */
+function isApiResponse(value: unknown): value is ApiResponse {
+  return (
+    typeof value === 'object'
+    && value !== null
+    && 'status' in value
+    && 'ok' in value
+    && 'data' in value
+    && typeof (value as ApiResponse).status === 'number'
+    && typeof (value as ApiResponse).ok === 'boolean'
+  );
+}
+
+export function withMock(mocks: MockRouteTable): ApiTransportWrapper {
+  const entries = Object.entries(mocks).map(([pattern, handler]) => {
+    const spaceIndex = pattern.indexOf(' ');
+    const method = (spaceIndex > 0 ? pattern.slice(0, spaceIndex) : 'GET').toUpperCase();
+    const template = spaceIndex > 0 ? pattern.slice(spaceIndex + 1).trim() : pattern.trim();
+    return { method, template, handler };
+  });
+
+  return (transport: ApiTransport): ApiTransport => {
+    if (entries.length === 0) {
+      return transport;
+    }
+
+    return async (request: ApiRequest): Promise<ApiResponse> => {
+      for (const entry of entries) {
+        if (entry.method !== request.method) continue;
+        const params = matchRouteTemplate(entry.template, request.path);
+        if (!params) continue;
+
+        const result = await entry.handler({ request, params });
+        if (isApiResponse(result)) {
+          return result;
+        }
+        return {
+          status: 200,
+          ok: true,
+          data: result,
+        };
+      }
+
+      return transport(request);
+    };
   };
 }
 

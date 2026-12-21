@@ -1,8 +1,14 @@
 import { useCallback, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import {
+  deleteEmployee as deleteEmployeeApi,
+  getEmployeesByFactory,
+  updateEmployee as updateEmployeeApi,
+} from '../../api/endpoints/employee.api';
+import { getFactoryById } from '../../api/endpoints/factory.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
 import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets, type AuthUser } from '../../model/authTypes';
-import { useQueryService } from '../../model/queryServiceContext';
 import type {
   EmployeeRecord,
   FactorySummary,
@@ -30,19 +36,19 @@ export interface EmployeeListControllerResult {
 export function useEmployeeListController(
   factoryId: string,
 ): EmployeeListControllerResult {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { authService, currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
 
   const canManageEmployees = canManageFactoryAssets(currentUser, factoryId);
 
   const queryState = useAsyncQuery<EmployeeListPageData>(
-    queryService,
+    client,
     `employee-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, employees] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getEmployeesByFactory(factoryId),
+        getFactoryById(client, factoryId),
+        getEmployeesByFactory(client, factoryId),
       ]);
 
       if (!factory) {
@@ -87,19 +93,19 @@ export function useEmployeeListController(
   const updateEmployee = useCallback(
     async (employeeId: string, input: UpdateEmployeeInput): Promise<void> => {
       assertCanManage();
-      await queryService.updateEmployee(factoryId, employeeId, input);
+      await updateEmployeeApi(client, factoryId, employeeId, input);
       setRefreshTick((tick) => tick + 1);
     },
-    [assertCanManage, queryService, factoryId],
+    [assertCanManage, client, factoryId],
   );
 
   const deleteEmployee = useCallback(
     async (employeeId: string): Promise<void> => {
       assertCanManage();
-      await queryService.deleteEmployee(factoryId, employeeId);
+      await deleteEmployeeApi(client, factoryId, employeeId);
       setRefreshTick((tick) => tick + 1);
     },
-    [assertCanManage, queryService, factoryId],
+    [assertCanManage, client, factoryId],
   );
 
   return {

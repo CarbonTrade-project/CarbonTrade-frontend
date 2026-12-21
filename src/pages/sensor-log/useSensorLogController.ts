@@ -1,5 +1,7 @@
+import { useApiClient } from '../../api/apiClientContext';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import { getSensorById, getSensorLog } from '../../api/endpoints/sensor.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
-import { useQueryService } from '../../model/queryServiceContext';
 import type {
   FactorySummary,
   QueryState,
@@ -17,15 +19,15 @@ export function useSensorLogController(
   factoryId: string,
   sensorId: string,
 ): { readonly queryState: QueryState<SensorLogPageData> } {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const queryState = useAsyncQuery<SensorLogPageData>(
-    queryService,
+    client,
     `sensor-log:${factoryId}:${sensorId}`,
     async () => {
       const [factory, sensor, entries] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getSensorById(factoryId, sensorId),
-        queryService.getSensorLog(factoryId, sensorId),
+        getFactoryById(client, factoryId),
+        getSensorById(client, factoryId, sensorId),
+        getSensorLog(client, factoryId, sensorId),
       ]);
 
       if (!factory) {

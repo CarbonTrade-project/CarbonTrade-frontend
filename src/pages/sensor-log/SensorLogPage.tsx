@@ -86,8 +86,7 @@ export function SensorLogPage() {
 
       <header className="page-header">
         <p className="meta-label">
-          感測器日誌 — {factory.name}（{factory.id}）／{sensor.manufacturer}{' '}
-          {sensor.model}
+          感測器日誌 — {factory.name}（{factory.id}）／{sensor.manufacturer_model}
         </p>
         <h1 id="sensor-log-heading" className="page-title numeric">
           {sensor.id} 日誌

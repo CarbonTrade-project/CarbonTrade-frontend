@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import { listFactories } from '../../api/endpoints/factory.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
 import { useAuth } from '../../model/authContextDef';
-import { useQueryService } from '../../model/queryServiceContext';
 import {
   type FactorySummary,
   type QueryState,
@@ -9,14 +10,14 @@ import {
 import { canAccessFactoryInternalData } from '../../model/authTypes';
 
 export function useFactoryListController(): QueryState<readonly FactorySummary[]> {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { currentUser } = useAuth();
 
   const queryState = useAsyncQuery<readonly FactorySummary[]>(
-    queryService,
+    client,
     'factory-list',
     async () => {
-      const factories = await queryService.listFactories();
+      const factories = await listFactories(client);
       if (factories.length === 0) {
         return { status: 'empty' };
       }

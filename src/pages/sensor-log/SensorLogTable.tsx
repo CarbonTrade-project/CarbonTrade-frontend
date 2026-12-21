@@ -14,24 +14,37 @@ export function SensorLogTable({
   openLogId,
 }: SensorLogTableProps) {
   const [page, setPage] = useState(1);
-  const [activeEntry, setActiveEntry] = useState<SensorLogEntry | null>(null);
+  const [manualEntry, setManualEntry] = useState<SensorLogEntry | null>(null);
+  const [dismissedOpenLogId, setDismissedOpenLogId] = useState<string | null>(null);
   const pageSize = 20;
   const currentPage = Math.min(page, Math.max(1, Math.ceil(entries.length / pageSize)));
 
-  useEffect(() => {
-    if (!openLogId) return;
-    const targetEntry = entries.find((entry) => entry.id === openLogId);
-    if (targetEntry) setActiveEntry(targetEntry);
-  }, [entries, openLogId]);
+  const initialOpenEntry =
+    openLogId && dismissedOpenLogId !== openLogId
+      ? entries.find((entry) => entry.id === openLogId) ?? null
+      : null;
+  const activeEntry = manualEntry ?? initialOpenEntry;
+
+  const closeModal = () => {
+    setManualEntry(null);
+    if (openLogId) {
+      setDismissedOpenLogId(openLogId);
+    }
+  };
 
   useEffect(() => {
     if (!activeEntry) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActiveEntry(null);
+      if (event.key === 'Escape') {
+        setManualEntry(null);
+        if (openLogId) {
+          setDismissedOpenLogId(openLogId);
+        }
+      }
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [activeEntry]);
+  }, [activeEntry, openLogId]);
 
   return (
     <div className="sensor-log-table">
@@ -60,7 +73,7 @@ export function SensorLogTable({
                     <button
                       type="button"
                       className="inline-link-button"
-                      onClick={() => setActiveEntry(entry)}
+                      onClick={() => setManualEntry(entry)}
                     >
                       查看日誌內容
                     </button>
@@ -77,7 +90,7 @@ export function SensorLogTable({
           className="modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setActiveEntry(null);
+            if (event.target === event.currentTarget) closeModal();
           }}
         >
           <section
@@ -88,7 +101,7 @@ export function SensorLogTable({
           >
             <header className="modal-header">
               <div>
-                <p className="meta-label">感測器 {sensor.id}｜{sensor.manufacturer} {sensor.model}</p>
+                <p className="meta-label">感測器 {sensor.id}｜{sensor.manufacturer_model}</p>
                 <h2 id="sensor-log-popup-heading" className="section-heading">
                   日誌內容
                 </h2>
@@ -97,7 +110,7 @@ export function SensorLogTable({
                 type="button"
                 className="secondary-button button-sm"
                 aria-label="關閉彈出視窗"
-                onClick={() => setActiveEntry(null)}
+                onClick={closeModal}
               >
                 關閉
               </button>

@@ -2,10 +2,10 @@ import type { AuthService } from '../model/authInterface';
 import type { AuthUser, LoginInput, RegisterInput } from '../model/authTypes';
 import type { EmployeeRecord } from '../model/types';
 import {
-  mapEmployeeRecordDto,
-  toCreateFactoryRequestDto,
+  EmployeeCodec,
+  FactoryCodec,
   type EmployeeRecordDto,
-} from './apiDtos';
+} from './dtos';
 import { createApiClient, createFetchTransport } from './apiClient';
 import { isNotFoundError, isUnauthorizedError } from './apiError';
 import { API_ROUTES } from './apiRoutes';
@@ -78,7 +78,7 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
         role: input.role,
         ...(input.ownedFactoryId ? { owned_factory_id: input.ownedFactoryId } : {}),
         ...(input.newFactory
-          ? { new_factory: toCreateFactoryRequestDto(input.newFactory) }
+          ? { new_factory: FactoryCodec.toCreate(input.newFactory) }
           : {}),
         ...(input.jobTitle ? { job_title: input.jobTitle } : {}),
         ...(input.telephone ? { telephone: input.telephone } : {}),
@@ -124,7 +124,7 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
           employee_user_id: employeeUserId,
         },
       );
-      return mapEmployeeRecordDto(employee);
+      return EmployeeCodec.fromApi(employee);
     },
   };
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import { searchFactoriesByName } from '../../api/endpoints/factory.api';
 import { useAuth } from '../../model/authContextDef';
 import type { UserRole } from '../../model/authTypes';
-import { useQueryService } from '../../model/queryServiceContext';
 import type { CreateFactoryInput, FactorySummary } from '../../model/types';
 
 export type RegisterFactoryMode = 'search' | 'create';
@@ -52,7 +53,7 @@ export function useRegisterController(
   onSuccess: () => void,
 ): RegisterControllerResult {
   const { register } = useAuth();
-  const queryService = useQueryService();
+  const client = useApiClient();
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -105,8 +106,7 @@ export function useRegisterController(
 
     const requestId = ++searchSequenceRef.current;
     const timer = window.setTimeout(() => {
-      void queryService
-        .searchFactoriesByName(trimmed)
+      void searchFactoriesByName(client, trimmed)
         .then((results) => {
           if (searchSequenceRef.current !== requestId) return;
           setFactorySearchResults(results);
@@ -128,7 +128,7 @@ export function useRegisterController(
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [factoryMode, factoryQuery, queryService, role]);
+  }, [client, factoryMode, factoryQuery, role]);
 
   const selectFactory = (factory: FactorySummary) => {
     setSelectedFactory(factory);

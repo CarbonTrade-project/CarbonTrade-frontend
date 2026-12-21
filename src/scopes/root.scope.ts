@@ -1,31 +1,33 @@
-import { createApiFactoryQueryService } from '../api/apiFactoryQueryService';
-import { createApiClient, createFetchTransport } from '../api/apiClient';
+import {
+  createApiClient,
+  createFetchTransport,
+  withMock,
+  type ApiClient,
+  type MockRouteTable,
+} from '../api/apiClient';
 import { createHttpAuthService } from '../api/httpAuthService';
 import type { AuthService } from '../model/authInterface';
-import type { FactoryQueryService } from '../model/queryInterface';
 
 export interface RootScopeOptions {
   readonly apiBaseUrl: string;
-  readonly queryService?: FactoryQueryService;
+  readonly mocks?: MockRouteTable;
+  readonly apiClient?: ApiClient;
   readonly authService?: AuthService;
 }
 
 export interface RootScope {
-  readonly queryService: FactoryQueryService;
+  readonly apiClient: ApiClient;
   readonly authService: AuthService;
 }
 
-function createLiveQueryService(apiBaseUrl: string): FactoryQueryService {
-  const client = createApiClient(createFetchTransport({ baseUrl: apiBaseUrl }));
-  return createApiFactoryQueryService(client, {
-    sourceLabel: '正式 API',
-  });
-}
-
 export function createRootScope(options: RootScopeOptions): RootScope {
+  const baseTransport = createFetchTransport({ baseUrl: options.apiBaseUrl });
+  const transport = options.mocks
+    ? withMock(options.mocks)(baseTransport)
+    : baseTransport;
+
   return {
-    queryService:
-      options.queryService ?? createLiveQueryService(options.apiBaseUrl),
+    apiClient: options.apiClient ?? createApiClient(transport),
     authService:
       options.authService ?? createHttpAuthService(options.apiBaseUrl),
   };

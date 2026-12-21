@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import { getSaleRecordsByFactory } from '../../api/endpoints/trading.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
-import { useQueryService } from '../../model/queryServiceContext';
 import type { FactorySummary, QueryState, SaleRecord } from '../../model/types';
 
 export interface ExchangeOption {
@@ -24,7 +26,7 @@ export interface SaleRecordsControllerResult {
 export function useSaleRecordsController(
   factoryId: string,
 ): SaleRecordsControllerResult {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const [filterState, setFilterState] = useState<{
     readonly factoryId: string;
     readonly exchangeId: string;
@@ -42,12 +44,12 @@ export function useSaleRecordsController(
   };
 
   const queryState = useAsyncQuery<SaleRecordsPageData>(
-    queryService,
+    client,
     `sale-records:${factoryId}`,
     async () => {
       const [factory, sales] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getSaleRecordsByFactory(factoryId),
+        getFactoryById(client, factoryId),
+        getSaleRecordsByFactory(client, factoryId),
       ]);
 
       if (!factory) {

@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ApiClient } from '../api/apiClient';
 import { getApiErrorMessage } from '../api/apiError';
-import type { FactoryQueryService } from '../model/queryInterface';
 import type { QueryState } from '../model/types';
 
 interface ResolvedQuery<T> {
-  readonly service: FactoryQueryService;
+  readonly client: ApiClient;
   readonly key: string;
   readonly state: QueryState<T>;
 }
 
 /**
  * Runs an asynchronous read query and protects the view against stale/late responses.
- * When service or queryKey changes (e.g., switching factories or swapping data source),
- * the hook immediately renders a loading state and discards any late in-flight response
- * from a previous request.
+ * When client or queryKey changes (e.g., switching factories), the hook immediately
+ * renders a loading state and discards any late in-flight response from a previous request.
  */
 export function useAsyncQuery<T>(
-  service: FactoryQueryService,
+  client: ApiClient,
   queryKey: string,
   loader: () => Promise<QueryState<T>>,
 ): QueryState<T> {
@@ -39,7 +38,7 @@ export function useAsyncQuery<T>(
         if (cancelled || currentRequestId !== requestIdRef.current) {
           return;
         }
-        setResolved({ service, key: queryKey, state: nextState });
+        setResolved({ client, key: queryKey, state: nextState });
       })
       .catch((error: unknown) => {
         if (cancelled || currentRequestId !== requestIdRef.current) {
@@ -47,7 +46,7 @@ export function useAsyncQuery<T>(
         }
         const message = getApiErrorMessage(error);
         setResolved({
-          service,
+          client,
           key: queryKey,
           state: { status: 'error', message },
         });
@@ -56,11 +55,11 @@ export function useAsyncQuery<T>(
     return () => {
       cancelled = true;
     };
-  }, [service, queryKey]);
+  }, [client, queryKey]);
 
   if (
     resolved === null ||
-    resolved.service !== service ||
+    resolved.client !== client ||
     resolved.key !== queryKey
   ) {
     return { status: 'loading' };

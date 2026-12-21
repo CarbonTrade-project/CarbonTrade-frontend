@@ -1,8 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import {
+  createSensor as createSensorApi,
+  getSensorsByFactory,
+} from '../../api/endpoints/sensor.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
 import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets } from '../../model/authTypes';
-import { useQueryService } from '../../model/queryServiceContext';
 import type {
   CreateSensorInput,
   FactorySummary,
@@ -27,7 +32,7 @@ export interface SensorListControllerResult {
 export function useSensorListController(
   factoryId: string,
 ): SensorListControllerResult {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
   const [filterState, setFilterState] = useState<{
@@ -49,12 +54,12 @@ export function useSensorListController(
   };
 
   const queryState = useAsyncQuery<SensorListPageData>(
-    queryService,
+    client,
     `sensor-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, sensors] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getSensorsByFactory(factoryId),
+        getFactoryById(client, factoryId),
+        getSensorsByFactory(client, factoryId),
       ]);
 
       if (!factory) {
@@ -80,10 +85,10 @@ export function useSensorListController(
           '只有此工廠的負責人可以新增感測器。',
         );
       }
-      await queryService.createSensor(factoryId, input);
+      await createSensorApi(client, factoryId, input);
       setRefreshTick((tick) => tick + 1);
     },
-    [canManageSensors, queryService, factoryId],
+    [canManageSensors, client, factoryId],
   );
 
   const sensors = useMemo<readonly SensorDetails[]>(

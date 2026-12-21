@@ -6,14 +6,14 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
+import type { ApiClient, MockRouteTable } from './api/apiClient';
+import { ApiClientProvider } from './api/ApiClientProvider';
 import { getApiBaseUrl } from './api/apiRoutes';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { ROUTES } from './controller/navigation';
 import { AuthProvider } from './model/AuthContext';
 import type { AuthService } from './model/authInterface';
-import { QueryServiceProvider } from './model/QueryContext';
-import type { FactoryQueryService } from './model/queryInterface';
 import { createRootScope } from './scopes/root.scope';
 import { EmployeeListPage } from './pages/employee-list/EmployeeListPage';
 import { FactoryAnomaliesPage } from './pages/factory-activity/FactoryAnomaliesPage';
@@ -28,8 +28,9 @@ import { SensorLogPage } from './pages/sensor-log/SensorLogPage';
 import { NotFoundPage } from './pages/not-found/NotFoundPage';
 
 export interface AppProps {
-  readonly queryService?: FactoryQueryService;
+  readonly apiClient?: ApiClient;
   readonly authService?: AuthService;
+  readonly mocks?: MockRouteTable;
 }
 
 function PreserveScrollPosition() {
@@ -140,23 +141,24 @@ function AppContent() {
   );
 }
 
-export function App({ queryService, authService }: AppProps) {
+export function App({ apiClient, authService, mocks }: AppProps) {
   const rootScope = useMemo(
     () => createRootScope({
       apiBaseUrl: getApiBaseUrl(),
-      queryService,
+      mocks,
+      apiClient,
       authService,
     }),
-    [queryService, authService],
+    [apiClient, authService, mocks],
   );
 
   return (
     <HashRouter>
-      <QueryServiceProvider service={rootScope.queryService}>
+      <ApiClientProvider client={rootScope.apiClient}>
         <AuthProvider service={rootScope.authService}>
           <AppContent />
         </AuthProvider>
-      </QueryServiceProvider>
+      </ApiClientProvider>
     </HashRouter>
   );
 }

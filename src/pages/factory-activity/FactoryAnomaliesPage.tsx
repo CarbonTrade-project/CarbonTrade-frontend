@@ -7,8 +7,14 @@ import {
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
+import { useApiClient } from '../../api/apiClientContext';
+import {
+  getAnomaliesBySensor,
+  updateAnomaly as updateAnomalyApi,
+} from '../../api/endpoints/anomaly.api';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import { getSensorsByFactory } from '../../api/endpoints/sensor.api';
 import { FactoryHeaderTabs } from '../../components/FactoryHeaderTabs';
-import { useQueryService } from '../../model/queryServiceContext';
 import { useAuth } from '../../model/authContextDef';
 import { canOperateFactoryLogs } from '../../model/authTypes';
 import type { AnomalyRecord, FactorySummary, SensorDetails, UpdateAnomalyInput } from '../../model/types';
@@ -29,22 +35,22 @@ interface FactoryAnomaliesData {
 
 export function FactoryAnomaliesPage() {
   const { factoryId = '' } = useParams();
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
   const canOperate = canOperateFactoryLogs(currentUser, factoryId);
   const queryState = useAsyncQuery<FactoryAnomaliesData>(
-    queryService,
+    client,
     `factory-anomalies:${factoryId}:${refreshTick}`,
     async () => {
-      const factory = await queryService.getFactoryById(factoryId);
+      const factory = await getFactoryById(client, factoryId);
       if (!factory) {
         return { status: 'not-found', message: `找不到工廠「${factoryId}」。` };
       }
-      const sensors = await queryService.getSensorsByFactory(factoryId);
+      const sensors = await getSensorsByFactory(client, factoryId);
       const sensorAnomalies = await Promise.all(sensors.map(async (sensor) => ({
         sensor,
-        anomalies: await queryService.getAnomaliesBySensor(factoryId, sensor.id),
+        anomalies: await getAnomaliesBySensor(client, factoryId, sensor.id),
       })));
       return { status: 'ready', data: { factory, sensors: sensorAnomalies } };
     },
@@ -103,7 +109,7 @@ export function FactoryAnomaliesPage() {
       }
       updateInput = { ...input, updatedBy: currentUser.id };
     }
-    await queryService.updateAnomaly(factoryId, sensorId, anomaly.id, updateInput);
+    await updateAnomalyApi(client, factoryId, sensorId, anomaly.id, updateInput);
     setRefreshTick((tick) => tick + 1);
   }
 
