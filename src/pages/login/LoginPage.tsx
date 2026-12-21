@@ -2,11 +2,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '../../controller/navigation';
 import { useLoginController } from './useLoginController';
 
-interface LoginPageProps {
-  readonly showSampleAccounts?: boolean;
-}
-
-export function LoginPage({ showSampleAccounts = false }: LoginPageProps) {
+export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
@@ -41,11 +37,6 @@ export function LoginPage({ showSampleAccounts = false }: LoginPageProps) {
         <p className="page-lead">
           以廠區負責人或員工身分登入，即可查看感測器資料、日誌與工廠員工聯絡資訊。
         </p>
-        {showSampleAccounts && (
-          <p className="state-box">
-            本機測試帳號：owner1、owner2、emp1、emp2；密碼皆為 demo123。
-          </p>
-        )}
       </header>
 
       <form

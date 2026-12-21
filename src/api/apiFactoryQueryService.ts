@@ -49,7 +49,6 @@ import { API_ROUTES } from './apiRoutes';
 
 export interface ApiFactoryQueryServiceOptions {
   readonly sourceLabel?: string;
-  readonly isSampleData?: boolean;
 }
 
 export function createApiFactoryQueryService(
@@ -58,12 +57,10 @@ export function createApiFactoryQueryService(
 ): FactoryQueryService {
   const {
     sourceLabel = '正式 API',
-    isSampleData = false,
   } = options;
 
   return {
     sourceLabel,
-    isSampleData,
     async listFactories(): Promise<readonly FactorySummary[]> {
       const response = await apiClient.get<ListResponseDto<FactorySummaryDto>>(
         API_ROUTES.factories.list(),

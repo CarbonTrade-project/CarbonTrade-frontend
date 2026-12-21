@@ -32,10 +32,6 @@ export interface AppProps {
   readonly authService?: AuthService;
 }
 
-interface AppContentProps {
-  readonly showSampleAccounts: boolean;
-}
-
 function PreserveScrollPosition() {
   const location = useLocation();
   const currentKeyRef = useRef(location.key);
@@ -108,7 +104,7 @@ function PreserveScrollPosition() {
   return null;
 }
 
-function AppContent({ showSampleAccounts }: AppContentProps) {
+function AppContent() {
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -127,10 +123,7 @@ function AppContent({ showSampleAccounts }: AppContentProps) {
       <AppShell>
         <Routes>
         <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
-        <Route
-          path={ROUTES.login}
-          element={<LoginPage showSampleAccounts={showSampleAccounts} />}
-        />
+        <Route path={ROUTES.login} element={<LoginPage />} />
         <Route path={ROUTES.register} element={<RegisterPage />} />
         <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
         <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
@@ -150,8 +143,6 @@ function AppContent({ showSampleAccounts }: AppContentProps) {
 export function App({ queryService, authService }: AppProps) {
   const rootScope = useMemo(
     () => createRootScope({
-      isDevelopment: import.meta.env.DEV,
-      dataset: new URLSearchParams(window.location.search).get('dataset'),
       apiBaseUrl: getApiBaseUrl(),
       queryService,
       authService,
@@ -163,7 +154,7 @@ export function App({ queryService, authService }: AppProps) {
     <HashRouter>
       <QueryServiceProvider service={rootScope.queryService}>
         <AuthProvider service={rootScope.authService}>
-          <AppContent showSampleAccounts={rootScope.showSampleAccounts} />
+          <AppContent />
         </AuthProvider>
       </QueryServiceProvider>
     </HashRouter>

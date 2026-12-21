@@ -19,13 +19,11 @@ import type {
 
 /**
  * Asynchronous query and mutation interface for factory carbon trading data.
- * Pages consume and mutate data exclusively through this interface so that
- * sample/mock data sources and live HTTP API implementations can be swapped
- * without changing pages.
+ * Pages consume and mutate data exclusively through this interface backed by
+ * the live HTTP API.
  */
 export interface FactoryQueryService {
   readonly sourceLabel: string;
-  readonly isSampleData: boolean;
 
   listFactories(): Promise<readonly FactorySummary[]>;
   createFactory(input: CreateFactoryInput): Promise<FactorySummary>;

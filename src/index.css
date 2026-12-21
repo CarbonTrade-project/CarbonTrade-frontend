@@ -122,17 +122,6 @@ input:focus-visible {
   padding-left: 12px;
 }
 
-.sample-data-badge {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
-  border: 1px solid var(--rule-strong);
-  padding: 4px 10px;
-  background: var(--surface-subtle);
-}
-
 .app-main {
   flex: 1;
   width: 100%;

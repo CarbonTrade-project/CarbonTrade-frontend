@@ -2,11 +2,9 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../controller/navigation';
 import { useAuth } from '../model/authContextDef';
-import { useQueryService } from '../model/queryServiceContext';
 
 export function AppShell({ children }: { readonly children: ReactNode }) {
   const navigate = useNavigate();
-  const queryService = useQueryService();
   const { currentUser, logout } = useAuth();
   const myFactoryId = currentUser
     ? currentUser.role === 'owner'
@@ -26,16 +24,6 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
           </div>
 
           <div className="app-header-right">
-            {queryService.isSampleData && (
-              <div
-                className="sample-data-badge"
-                role="status"
-                aria-label="資料來源狀態"
-              >
-                {queryService.sourceLabel}
-              </div>
-            )}
-
             <nav className="auth-nav" aria-label="帳戶導覽">
               {currentUser ? (
                 <div className="auth-user-bar" data-testid="auth-user-bar">

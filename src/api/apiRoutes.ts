@@ -1,5 +1,3 @@
-export type ApiMode = 'mock' | 'live';
-
 /**
  * Single source of truth for all back-end API route templates.
  * To change an endpoint path or API version, edit only this file.
@@ -128,14 +126,6 @@ export const API_ROUTES = {
       buildRoutePath(API_ROUTE_TEMPLATES.exchangeDetail, { exchangeId }),
   },
 } as const;
-
-export function getApiMode(): ApiMode {
-  if (!import.meta.env.DEV) {
-    return 'live';
-  }
-  const raw = import.meta.env.VITE_API_MODE;
-  return raw === 'live' ? 'live' : 'mock';
-}
 
 export function getApiBaseUrl(): string {
   const raw = import.meta.env.VITE_API_BASE_URL;
