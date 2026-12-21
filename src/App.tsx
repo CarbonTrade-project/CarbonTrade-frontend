@@ -123,18 +123,18 @@ function AppContent() {
       <PreserveScrollPosition />
       <AppShell>
         <Routes>
-        <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
-        <Route path={ROUTES.login} element={<LoginPage />} />
-        <Route path={ROUTES.register} element={<RegisterPage />} />
-        <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
-        <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
-        <Route path="/factories/:factoryId/exchanges/:exchangeId" element={<ExchangeDetailsPage />} />
-        <Route path="/factories/:factoryId/sensors" element={<AuthGate sectionLabel="感測器紀錄"><SensorListPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/sensors/:sensorId" element={<AuthGate sectionLabel="感測器資訊"><SensorDetailsPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/sensors/:sensorId/log" element={<AuthGate sectionLabel="感測器日誌"><SensorLogPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/employees" element={<AuthGate sectionLabel="員工紀錄"><EmployeeListPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/anomalies" element={<AuthGate sectionLabel="工廠異常"><FactoryAnomaliesPage /></AuthGate>} />
-        <Route path="*" element={<NotFoundPage />} />
+          <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.register} element={<RegisterPage />} />
+          <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
+          <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
+          <Route path="/factories/:factoryId/exchanges/:exchangeId" element={<ExchangeDetailsPage />} />
+          <Route path="/factories/:factoryId/sensors" element={<AuthGate sectionLabel="感測器紀錄"><SensorListPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/sensors/:sensorId" element={<AuthGate sectionLabel="感測器資訊"><SensorDetailsPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/sensors/:sensorId/log" element={<AuthGate sectionLabel="感測器日誌"><SensorLogPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/employees" element={<AuthGate sectionLabel="員工紀錄"><EmployeeListPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/anomalies" element={<AuthGate sectionLabel="工廠異常"><FactoryAnomaliesPage /></AuthGate>} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppShell>
     </>
