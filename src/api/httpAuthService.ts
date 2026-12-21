@@ -2,12 +2,18 @@ import type { AuthService } from '../model/authInterface';
 import type { AuthUser, LoginInput, RegisterInput } from '../model/authTypes';
 import type { EmployeeRecord } from '../model/types';
 import {
-  mapEmployeeRecordDto,
+  EmployeeCodec,
+  FactoryCodec,
   type EmployeeRecordDto,
-} from './apiDtos';
+} from './dtos';
 import { createApiClient, createFetchTransport } from './apiClient';
 import { isNotFoundError, isUnauthorizedError } from './apiError';
 import { API_ROUTES } from './apiRoutes';
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from './authTokenStorage';
 
 interface AuthUserDto {
   readonly user_id: string;
@@ -18,6 +24,7 @@ interface AuthUserDto {
   readonly assigned_factory_ids: readonly string[];
   readonly job_title?: string;
   readonly telephone?: string;
+  readonly access_token?: string;
 }
 
 function mapAuthUser(dto: AuthUserDto): AuthUser {
@@ -34,14 +41,20 @@ function mapAuthUser(dto: AuthUserDto): AuthUser {
 }
 
 export function createHttpAuthService(baseUrl = ''): AuthService {
-  const api = createApiClient(createFetchTransport({ baseUrl, credentials: 'include' }));
+  const api = createApiClient(createFetchTransport({ baseUrl }));
 
   return {
     async getCurrentUser(): Promise<AuthUser | null> {
+      if (!getAccessToken()) {
+        return null;
+      }
       try {
         return mapAuthUser(await api.get<AuthUserDto>(API_ROUTES.auth.me()));
       } catch (error) {
-        if (isUnauthorizedError(error)) return null;
+        if (isUnauthorizedError(error)) {
+          clearAccessToken();
+          return null;
+        }
         throw error;
       }
     },
@@ -51,6 +64,9 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
         username: input.username,
         password: input.password,
       });
+      if (user.access_token) {
+        setAccessToken(user.access_token);
+      }
       return mapAuthUser(user);
     },
 
@@ -61,9 +77,15 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
         password: input.password,
         role: input.role,
         ...(input.ownedFactoryId ? { owned_factory_id: input.ownedFactoryId } : {}),
+        ...(input.newFactory
+          ? { new_factory: FactoryCodec.toCreate(input.newFactory) }
+          : {}),
         ...(input.jobTitle ? { job_title: input.jobTitle } : {}),
         ...(input.telephone ? { telephone: input.telephone } : {}),
       });
+      if (user.access_token) {
+        setAccessToken(user.access_token);
+      }
       return mapAuthUser(user);
     },
 
@@ -72,6 +94,8 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
         await api.post(API_ROUTES.auth.logout());
       } catch (error) {
         if (!isUnauthorizedError(error)) throw error;
+      } finally {
+        clearAccessToken();
       }
     },
 
@@ -93,16 +117,14 @@ export function createHttpAuthService(baseUrl = ''): AuthService {
     async addEmployeeToFactory(
       factoryId: string,
       employeeUserId: string,
-      isCompanyEmployee = true,
     ): Promise<EmployeeRecord> {
       const employee = await api.post<EmployeeRecordDto>(
         API_ROUTES.factories.employees(factoryId),
         {
           employee_user_id: employeeUserId,
-          is_company_employee: isCompanyEmployee,
         },
       );
-      return mapEmployeeRecordDto(employee);
+      return EmployeeCodec.fromApi(employee);
     },
   };
 }

@@ -6,13 +6,13 @@ import {
 import type { SaleRecord } from '../../model/types';
 
 export interface SaleRecordsTableProps {
-  readonly factoryId: string;
   readonly records: readonly SaleRecord[];
+  readonly onSelectExchange: (exchangeId: string, exchangeName: string) => void;
 }
 
 export function SaleRecordsTable({
-  factoryId,
   records,
+  onSelectExchange,
 }: SaleRecordsTableProps) {
   return (
     <div className="table-wrap">
@@ -32,34 +32,34 @@ export function SaleRecordsTable({
           </tr>
         </thead>
         <tbody>
-          {records.map((record) => {
-            const exchangeHref = `/factories/${encodeURIComponent(factoryId)}/exchanges/${encodeURIComponent(record.exchangeId)}`;
-            return (
-              <tr key={record.id} data-testid={`sale-row-${record.id}`}>
-                <td className="numeric">{record.transactionTime}</td>
-                <td>
-                  <Link to={exchangeHref} className="table-link">
-                    {record.exchangeName}
-                  </Link>
-                </td>
-                <td className="col-numeric numeric">
-                  {formatQuantity(record.quantitySold)}
-                </td>
-                <td className="col-numeric numeric">
-                  {formatUnitPrice(record.unitPrice, record.currency)}
-                </td>
-                <td className="numeric">{record.currency}</td>
-                <td>
-                  <span className={`status-text status-${record.paymentStatus}`}>
-                    {formatPaymentStatus(record.paymentStatus)}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
+          {records.map((record) => (
+            <tr key={record.id} data-testid={`sale-row-${record.id}`}>
+              <td className="numeric">{record.transactionTime}</td>
+              <td>
+                <button
+                  type="button"
+                  className="inline-link-button"
+                  onClick={() => onSelectExchange(record.exchangeId, record.exchangeName)}
+                >
+                  {record.exchangeName}
+                </button>
+              </td>
+              <td className="col-numeric numeric">
+                {formatQuantity(record.quantitySold)}
+              </td>
+              <td className="col-numeric numeric">
+                {formatUnitPrice(record.unitPrice, record.currency)}
+              </td>
+              <td className="numeric">{record.currency}</td>
+              <td>
+                <span className={`status-text status-${record.paymentStatus}`}>
+                  {formatPaymentStatus(record.paymentStatus)}
+                </span>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   );
 }
-import { Link } from 'react-router-dom';

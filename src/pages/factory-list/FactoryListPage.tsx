@@ -1,44 +1,52 @@
+import { useState } from 'react';
+import { Pagination } from '../../components/Pagination';
 import {
   EmptyMessage,
-  LoadingMessage,
+  FactoryListSkeleton,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
 import { useAuth } from '../../model/authContextDef';
-import { canAccessFactoryInternalData } from '../../model/authTypes';
+import { isUserFactory } from '../../model/authTypes';
 import { FactorySummaryCard } from './FactorySummaryCard';
 import { useFactoryListController } from './useFactoryListController';
-import { useMemo, useState } from 'react';
-import { Pagination } from '../../components/Pagination';
 
 export function FactoryListPage() {
-  const queryState = useFactoryListController();
   const { currentUser } = useAuth();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const queryState = useFactoryListController(search);
   const pageSize = 10;
-  const matches = useMemo(() => queryState.status === 'ready'
-    ? queryState.data.filter((factory) => `${factory.id} ${factory.name}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    : [], [queryState, search]);
-  const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+
+  const factories = queryState.status === 'ready' ? queryState.data : [];
+  const pageCount = Math.max(1, Math.ceil(factories.length / pageSize));
   const currentPage = Math.min(page, pageCount);
 
   return (
     <section className="page-section" aria-labelledby="factories-heading">
       <header className="page-header">
-        <p className="meta-label">總覽</p>
         <h1 id="factories-heading" className="page-title">
           工廠列表
         </h1>
-        <p className="page-lead">
-          {currentUser
-            ? '選擇工廠以查看碳權餘額、碳交易紀錄及有權限查看的內部資料。'
-            : '選擇工廠以查看碳權餘額與公開碳交易紀錄。'}
-        </p>
       </header>
 
-      {queryState.status === 'loading' && (
-        <LoadingMessage label="正在載入工廠列表…" />
-      )}
+      <div className="filter-control factory-search">
+        <label htmlFor="factory-search" className="meta-label">
+          搜尋工廠名稱
+        </label>
+        <input
+          id="factory-search"
+          type="search"
+          className="filter-input"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          placeholder="輸入工廠名稱（由後端 API 搜尋）"
+        />
+      </div>
+
+      {queryState.status === 'loading' && <FactoryListSkeleton count={3} />}
 
       {queryState.status === 'error' && (
         <ReadErrorMessage message={queryState.message} />
@@ -46,29 +54,35 @@ export function FactoryListPage() {
 
       {queryState.status === 'empty' && (
         <EmptyMessage
-          title="目前沒有工廠資料"
-          description="目前的資料來源沒有回傳任何工廠紀錄。"
+          title={search.trim() ? '找不到符合條件的工廠' : '目前沒有工廠資料'}
+          description={
+            search.trim()
+              ? '請調整搜尋內容。'
+              : '目前的資料來源沒有回傳任何工廠紀錄。'
+          }
         />
       )}
 
       {queryState.status === 'ready' && (
         <>
-          <div className="filter-control factory-search">
-            <label htmlFor="factory-search" className="meta-label">搜尋工廠名稱或編號</label>
-            <input id="factory-search" type="search" className="filter-input" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="輸入工廠名稱或編號" />
+          <div className="factory-list" role="list" aria-label="工廠搜尋結果">
+            {factories
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((factory) => (
+                <div key={factory.id} role="listitem">
+                  <FactorySummaryCard
+                    factory={factory}
+                    isOwn={isUserFactory(currentUser, factory.id)}
+                  />
+                </div>
+              ))}
           </div>
-          {matches.length ? <div className="factory-list" role="list" aria-label="工廠搜尋結果">
-          {matches.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((factory) => (
-            <div key={factory.id} role="listitem">
-              <FactorySummaryCard
-                factory={factory}
-                isOwn={canAccessFactoryInternalData(currentUser, factory.id)}
-              />
-            </div>
-          ))}
-        </div>
-          : <EmptyMessage title="找不到符合條件的工廠" description="請調整搜尋內容。" />}
-          <Pagination currentPage={currentPage} pageSize={pageSize} totalItems={matches.length} onPageChange={setPage} />
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={factories.length}
+            onPageChange={setPage}
+          />
         </>
       )}
     </section>

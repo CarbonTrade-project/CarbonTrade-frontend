@@ -1,3 +1,5 @@
+import type { CreateFactoryInput } from './types';
+
 export type UserRole = 'owner' | 'employee';
 
 export interface AuthUser {
@@ -14,7 +16,16 @@ export interface AuthUser {
   readonly telephone?: string;
 }
 
-export function canAccessFactoryInternalData(
+export function isDevAuthBypassEnabled(): boolean {
+  if (!import.meta.env.DEV) return false;
+  if (import.meta.env.VITE_USE_MOCK === 'true') return true;
+  if (typeof window !== 'undefined') {
+    return new URLSearchParams(window.location.search).get('mock') === '1';
+  }
+  return false;
+}
+
+export function isUserFactory(
   user: AuthUser | null,
   factoryId: string,
 ): boolean {
@@ -25,6 +36,16 @@ export function canAccessFactoryInternalData(
     return user.ownedFactoryIds.includes(factoryId);
   }
   return user.assignedFactoryIds.includes(factoryId);
+}
+
+export function canAccessFactoryInternalData(
+  user: AuthUser | null,
+  factoryId: string,
+): boolean {
+  if (isDevAuthBypassEnabled()) {
+    return true;
+  }
+  return isUserFactory(user, factoryId);
 }
 
 /**
@@ -46,6 +67,9 @@ export function canManageFactoryAssets(
   user: AuthUser | null,
   factoryId: string,
 ): boolean {
+  if (isDevAuthBypassEnabled()) {
+    return true;
+  }
   return Boolean(
     user && user.role === 'owner' && user.ownedFactoryIds.includes(factoryId),
   );
@@ -61,8 +85,10 @@ export interface RegisterInput {
   readonly displayName: string;
   readonly password: string;
   readonly role: UserRole;
-  /** Required when role is 'owner'. */
+  /** Required when role is 'owner' and selecting an existing factory. */
   readonly ownedFactoryId?: string;
+  /** Optional new factory created atomically during owner registration. */
+  readonly newFactory?: CreateFactoryInput;
   /** Required when role is 'employee'. */
   readonly jobTitle?: string;
   readonly telephone?: string;

@@ -1,5 +1,7 @@
+import { useApiClient } from '../../api/apiClientContext';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import { getExchangeById } from '../../api/endpoints/trading.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
-import { useQueryService } from '../../model/queryServiceContext';
 import type { ExchangeDetails, FactorySummary, QueryState } from '../../model/types';
 
 export interface ExchangeDetailsPageData {
@@ -11,15 +13,15 @@ export function useExchangeDetailsController(
   factoryId: string,
   exchangeId: string,
 ): QueryState<ExchangeDetailsPageData> {
-  const queryService = useQueryService();
+  const client = useApiClient();
 
   return useAsyncQuery<ExchangeDetailsPageData>(
-    queryService,
+    client,
     `exchange-details:${factoryId}:${exchangeId}`,
     async () => {
       const [exchange, factory] = await Promise.all([
-        queryService.getExchangeById(exchangeId),
-        queryService.getFactoryById(factoryId),
+        getExchangeById(client, exchangeId),
+        getFactoryById(client, factoryId),
       ]);
 
       if (!exchange) {

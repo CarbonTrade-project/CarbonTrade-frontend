@@ -13,6 +13,52 @@ export function LoadingMessage({ label = '資料載入中…' }: { readonly labe
   );
 }
 
+export function FactoryListSkeleton({ count = 3 }: { readonly count?: number }) {
+  return (
+    <div className="skeleton-stack" role="status" aria-label="正在載入工廠列表">
+      <div className="skeleton-bar skeleton-input" />
+      {Array.from({ length: count }, (_, idx) => (
+        <div key={idx} className="skeleton-card">
+          <div className="skeleton-bar skeleton-meta" />
+          <div className="skeleton-bar skeleton-title" />
+          <div className="skeleton-card-metrics">
+            <div className="skeleton-bar skeleton-metric" />
+            <div className="skeleton-bar skeleton-metric" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({
+  rows = 5,
+  columns = 4,
+  label = '資料載入中…',
+}: {
+  readonly rows?: number;
+  readonly columns?: number;
+  readonly label?: string;
+}) {
+  return (
+    <div className="skeleton-stack" role="status" aria-label={label}>
+      <div className="skeleton-toolbar">
+        <div className="skeleton-bar skeleton-input" />
+        <div className="skeleton-bar skeleton-count" />
+      </div>
+      <div className="skeleton-table">
+        {Array.from({ length: rows }, (_, rowIdx) => (
+          <div key={rowIdx} className="skeleton-table-row">
+            {Array.from({ length: columns }, (_, colIdx) => (
+              <div key={colIdx} className="skeleton-bar skeleton-cell" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function EmptyMessage({
   title,
   description,

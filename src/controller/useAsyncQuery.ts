@@ -1,26 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ApiClient } from '../api/apiClient';
 import { getApiErrorMessage } from '../api/apiError';
-import type { FactoryQueryService } from '../model/queryInterface';
 import type { QueryState } from '../model/types';
 
 interface ResolvedQuery<T> {
-  readonly service: FactoryQueryService;
+  readonly client: ApiClient;
   readonly key: string;
   readonly state: QueryState<T>;
 }
 
+const queryCache = new WeakMap<ApiClient, Map<string, QueryState<unknown>>>();
+
+function readCachedState<T>(
+  client: ApiClient,
+  key: string,
+): QueryState<T> | undefined {
+  const cached = queryCache.get(client)?.get(key);
+  return cached as QueryState<T> | undefined;
+}
+
+function writeCachedState<T>(
+  client: ApiClient,
+  key: string,
+  state: QueryState<T>,
+): void {
+  if (state.status !== 'ready' && state.status !== 'empty') {
+    return;
+  }
+  let clientMap = queryCache.get(client);
+  if (!clientMap) {
+    clientMap = new Map();
+    queryCache.set(client, clientMap);
+  }
+  clientMap.set(key, state);
+}
+
 /**
- * Runs an asynchronous read query and protects the view against stale/late responses.
- * When service or queryKey changes (e.g., switching factories or swapping data source),
- * the hook immediately renders a loading state and discards any late in-flight response
- * from a previous request.
+ * Runs an asynchronous read query with stale-while-revalidate in-memory caching
+ * and stale/late response protection. Previously loaded keys render immediately
+ * on tab switches while silently refreshing in the background.
  */
 export function useAsyncQuery<T>(
-  service: FactoryQueryService,
+  client: ApiClient,
   queryKey: string,
   loader: () => Promise<QueryState<T>>,
 ): QueryState<T> {
-  const [resolved, setResolved] = useState<ResolvedQuery<T> | null>(null);
+  const [resolved, setResolved] = useState<ResolvedQuery<T> | null>(() => {
+    const cached = readCachedState<T>(client, queryKey);
+    return cached ? { client, key: queryKey, state: cached } : null;
+  });
   const requestIdRef = useRef(0);
   const loaderRef = useRef(loader);
 
@@ -39,7 +67,8 @@ export function useAsyncQuery<T>(
         if (cancelled || currentRequestId !== requestIdRef.current) {
           return;
         }
-        setResolved({ service, key: queryKey, state: nextState });
+        writeCachedState(client, queryKey, nextState);
+        setResolved({ client, key: queryKey, state: nextState });
       })
       .catch((error: unknown) => {
         if (cancelled || currentRequestId !== requestIdRef.current) {
@@ -47,7 +76,7 @@ export function useAsyncQuery<T>(
         }
         const message = getApiErrorMessage(error);
         setResolved({
-          service,
+          client,
           key: queryKey,
           state: { status: 'error', message },
         });
@@ -56,15 +85,20 @@ export function useAsyncQuery<T>(
     return () => {
       cancelled = true;
     };
-  }, [service, queryKey]);
+  }, [client, queryKey]);
 
   if (
-    resolved === null ||
-    resolved.service !== service ||
-    resolved.key !== queryKey
+    resolved !== null
+    && resolved.client === client
+    && resolved.key === queryKey
   ) {
-    return { status: 'loading' };
+    return resolved.state;
   }
 
-  return resolved.state;
+  const cached = readCachedState<T>(client, queryKey);
+  if (cached) {
+    return cached;
+  }
+
+  return { status: 'loading' };
 }

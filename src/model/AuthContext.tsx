@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { clearAccessToken } from '../api/authTokenStorage';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import type { AuthService } from './authInterface';
 import type { AuthUser, LoginInput, RegisterInput } from './authTypes';
@@ -45,13 +46,13 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
     const handleUnauthorized = () => {
       if (logoutInProgress.current) return;
       if (!session.user) {
-        setSession({ service, user: null, ready: true });
         return;
       }
       logoutInProgress.current = true;
       void service.logout().catch(() => undefined).finally(() => {
         setSession({ service, user: null, ready: true });
         logoutInProgress.current = false;
+        window.dispatchEvent(new Event('carbontrade:session-expired'));
         try {
           window.localStorage.setItem(
             'carbontrade.auth.logout',
@@ -69,6 +70,7 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
   useEffect(() => {
     const handleLogoutInAnotherTab = (event: StorageEvent) => {
       if (event.key !== 'carbontrade.auth.logout' || !event.newValue) return;
+      clearAccessToken();
       setSession({ service, user: null, ready: true });
       window.dispatchEvent(new Event('carbontrade:remote-logout'));
     };

@@ -1,5 +1,3 @@
-export type ApiMode = 'mock' | 'live';
-
 /**
  * Single source of truth for all back-end API route templates.
  * To change an endpoint path or API version, edit only this file.
@@ -76,12 +74,17 @@ export const API_ROUTES = {
   },
   factories: {
     list: () => buildRoutePath(API_ROUTE_TEMPLATES.factoriesList),
+    searchByName: (name: string) =>
+      `${buildRoutePath(API_ROUTE_TEMPLATES.factoriesList)}?name__icontains=${encodeURIComponent(name)}`,
     detail: (factoryId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factoryDetail, { factoryId }),
     sales: (factoryId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factorySales, { factoryId }),
-    sensors: (factoryId: string) =>
-      buildRoutePath(API_ROUTE_TEMPLATES.factorySensors, { factoryId }),
+    sensors: (factoryId: string, query?: string) => {
+      const base = buildRoutePath(API_ROUTE_TEMPLATES.factorySensors, { factoryId });
+      const trimmed = query?.trim();
+      return trimmed ? `${base}?q=${encodeURIComponent(trimmed)}` : base;
+    },
     sensorDetail: (factoryId: string, sensorId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.factorySensorDetail, {
         factoryId,
@@ -98,11 +101,14 @@ export const API_ROUTES = {
         sensorId,
         logId,
       }),
-    sensorAnomalies: (factoryId: string, sensorId: string) =>
-      buildRoutePath(API_ROUTE_TEMPLATES.factorySensorAnomalies, {
+    sensorAnomalies: (factoryId: string, sensorId: string, query?: string) => {
+      const base = buildRoutePath(API_ROUTE_TEMPLATES.factorySensorAnomalies, {
         factoryId,
         sensorId,
-      }),
+      });
+      const trimmed = query?.trim();
+      return trimmed ? `${base}?q=${encodeURIComponent(trimmed)}` : base;
+    },
     sensorAnomalyDetail: (
       factoryId: string,
       sensorId: string,
@@ -113,8 +119,11 @@ export const API_ROUTES = {
         sensorId,
         anomalyId,
       }),
-    employees: (factoryId: string) =>
-      buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployees, { factoryId }),
+    employees: (factoryId: string, query?: string) => {
+      const base = buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployees, { factoryId });
+      const trimmed = query?.trim();
+      return trimmed ? `${base}?q=${encodeURIComponent(trimmed)}` : base;
+    },
     availableEmployees: (factoryId: string, query: string) =>
       `${buildRoutePath(API_ROUTE_TEMPLATES.availableFactoryEmployees, { factoryId })}?query=${encodeURIComponent(query)}`,
     employeeDetail: (factoryId: string, employeeId: string) =>
@@ -128,14 +137,6 @@ export const API_ROUTES = {
       buildRoutePath(API_ROUTE_TEMPLATES.exchangeDetail, { exchangeId }),
   },
 } as const;
-
-export function getApiMode(): ApiMode {
-  if (!import.meta.env.DEV) {
-    return 'live';
-  }
-  const raw = import.meta.env.VITE_API_MODE;
-  return raw === 'live' ? 'live' : 'mock';
-}
 
 export function getApiBaseUrl(): string {
   const raw = import.meta.env.VITE_API_BASE_URL;

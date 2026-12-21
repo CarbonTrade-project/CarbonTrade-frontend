@@ -18,6 +18,5 @@ export interface AuthService {
   addEmployeeToFactory(
     factoryId: string,
     employeeUserId: string,
-    isCompanyEmployee?: boolean,
   ): Promise<EmployeeRecord>;
 }

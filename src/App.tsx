@@ -1,29 +1,22 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   HashRouter,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { createApiFactoryQueryService } from './api/apiFactoryQueryService';
-import { createApiClient, createFetchTransport } from './api/apiClient';
-import { createHttpAuthService } from './api/httpAuthService';
+import type { ApiClient, MockRouteTable } from './api/apiClient';
+import { ApiClientProvider } from './api/ApiClientProvider';
 import { getApiBaseUrl } from './api/apiRoutes';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { ROUTES } from './controller/navigation';
 import { AuthProvider } from './model/AuthContext';
 import type { AuthService } from './model/authInterface';
-import { QueryServiceProvider } from './model/QueryContext';
-import type { FactoryQueryService } from './model/queryInterface';
-import { createFailingQueryService } from './dev-api/failingQueryService';
-import { createConfiguredFactoryQueryService } from './dev-api/createDevQueryService';
-import { createSampleAuthService } from './dev-api/sampleAuthService';
-import {
-  PAGINATION_SAMPLE_DATASET,
-  SECONDARY_SAMPLE_DATASET,
-} from './mocks/mockDatasets';
+import { createRootScope } from './scopes/root.scope';
 import { EmployeeListPage } from './pages/employee-list/EmployeeListPage';
+import { FactoryAnomaliesPage } from './pages/factory-activity/FactoryAnomaliesPage';
 import { ExchangeDetailsPage } from './pages/exchange-details/ExchangeDetailsPage';
 import { FactoryListPage } from './pages/factory-list/FactoryListPage';
 import { LoginPage } from './pages/login/LoginPage';
@@ -35,57 +28,81 @@ import { SensorLogPage } from './pages/sensor-log/SensorLogPage';
 import { NotFoundPage } from './pages/not-found/NotFoundPage';
 
 export interface AppProps {
-  readonly queryService?: FactoryQueryService;
+  readonly apiClient?: ApiClient;
   readonly authService?: AuthService;
+  readonly mocks?: MockRouteTable;
 }
 
-function createLiveQueryService(): FactoryQueryService {
-  const client = createApiClient(
-    createFetchTransport({ baseUrl: getApiBaseUrl() }),
-  );
-  return createApiFactoryQueryService(client, {
-    sourceLabel: '正式 API',
-    isSampleData: false,
-  });
-}
+function PreserveScrollPosition() {
+  const location = useLocation();
+  const currentKeyRef = useRef(location.key);
+  const positionsRef = useRef(new Map<string, number>());
+  const pendingRestoreRef = useRef<number | null>(null);
+  const restoreRef = useRef<() => void>(() => undefined);
 
-function resolveDefaultQueryService(): FactoryQueryService {
-  if (!import.meta.env.DEV) return createLiveQueryService();
+  useEffect(() => {
+    const rememberPosition = () => {
+      const pendingY = pendingRestoreRef.current;
+      if (pendingY !== null) {
+        if (window.scrollY >= pendingY) {
+          pendingRestoreRef.current = null;
+          positionsRef.current.set(currentKeyRef.current, window.scrollY);
+        }
+        return;
+      }
+      positionsRef.current.set(currentKeyRef.current, window.scrollY);
+    };
+    const cancelPendingRestore = () => {
+      pendingRestoreRef.current = null;
+      positionsRef.current.set(currentKeyRef.current, window.scrollY);
+    };
+    window.addEventListener('scroll', rememberPosition, { passive: true });
+    window.addEventListener('wheel', cancelPendingRestore, { passive: true });
+    window.addEventListener('touchstart', cancelPendingRestore, { passive: true });
+    window.addEventListener('keydown', cancelPendingRestore);
+    const restoreWhenContentResizes = () => restoreRef.current();
+    const observer = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(restoreWhenContentResizes);
+    observer?.observe(document.documentElement);
+    window.addEventListener('resize', restoreWhenContentResizes);
+    restoreRef.current = () => {
+      const targetY = pendingRestoreRef.current;
+      if (targetY === null) return;
+      const maxScrollY = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      if (maxScrollY < targetY) return;
+      if (window.scrollY !== targetY) window.scrollTo(0, targetY);
+      pendingRestoreRef.current = null;
+      positionsRef.current.set(currentKeyRef.current, targetY);
+    };
+    return () => {
+      window.removeEventListener('scroll', rememberPosition);
+      window.removeEventListener('wheel', cancelPendingRestore);
+      window.removeEventListener('touchstart', cancelPendingRestore);
+      window.removeEventListener('keydown', cancelPendingRestore);
+      window.removeEventListener('resize', restoreWhenContentResizes);
+      observer?.disconnect();
+    };
+  }, []);
 
-  const params = new URLSearchParams(window.location.search);
-  const datasetParam = params.get('dataset');
+  useLayoutEffect(() => {
+    const previousKey = currentKeyRef.current;
+    const previousY = positionsRef.current.get(previousKey) ?? window.scrollY;
+    positionsRef.current.set(previousKey, previousY);
 
-  if (datasetParam === 'secondary') {
-    return createConfiguredFactoryQueryService({
-      mode: 'mock',
-      mockDataset: SECONDARY_SAMPLE_DATASET,
-      sourceLabel: '範例資料 — 資料集 B（模擬 API）',
-    });
-  }
+    const nextY = positionsRef.current.get(location.key) ?? previousY;
+    currentKeyRef.current = location.key;
+    positionsRef.current.set(location.key, nextY);
+    pendingRestoreRef.current = nextY;
 
-  if (datasetParam === 'large') {
-    return createConfiguredFactoryQueryService({
-      mode: 'mock',
-      mockDataset: PAGINATION_SAMPLE_DATASET,
-      sourceLabel: '大量分頁測試資料（模擬 API）',
-    });
-  }
+    const frame = window.requestAnimationFrame(() => restoreRef.current());
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.key]);
 
-  if (datasetParam === 'error') {
-    return createFailingQueryService();
-  }
-
-  if (datasetParam === 'mock') {
-    return createConfiguredFactoryQueryService({ mode: 'mock' });
-  }
-
-  return createLiveQueryService();
-}
-
-function isSampleAuthRoute(): boolean {
-  if (!import.meta.env.DEV) return false;
-  const dataset = new URLSearchParams(window.location.search).get('dataset');
-  return ['mock', 'secondary', 'large', 'error'].includes(dataset ?? '');
+  return null;
 }
 
 function AppContent() {
@@ -93,52 +110,55 @@ function AppContent() {
 
   useEffect(() => {
     const returnToPublicPage = () => navigate(ROUTES.factoryList);
-    window.addEventListener('carbontrade:unauthorized', returnToPublicPage);
+    window.addEventListener('carbontrade:session-expired', returnToPublicPage);
     window.addEventListener('carbontrade:remote-logout', returnToPublicPage);
     return () => {
-      window.removeEventListener('carbontrade:unauthorized', returnToPublicPage);
+      window.removeEventListener('carbontrade:session-expired', returnToPublicPage);
       window.removeEventListener('carbontrade:remote-logout', returnToPublicPage);
     };
   }, [navigate]);
 
   return (
-    <AppShell>
-      <Routes>
-        <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
-        <Route path={ROUTES.login} element={<LoginPage />} />
-        <Route path={ROUTES.register} element={<RegisterPage />} />
-        <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
-        <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
-        <Route path="/factories/:factoryId/exchanges/:exchangeId" element={<ExchangeDetailsPage />} />
-        <Route path="/factories/:factoryId/sensors" element={<AuthGate sectionLabel="感測器紀錄"><SensorListPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/sensors/:sensorId" element={<AuthGate sectionLabel="感測器資訊"><SensorDetailsPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/sensors/:sensorId/log" element={<AuthGate sectionLabel="感測器日誌"><SensorLogPage /></AuthGate>} />
-        <Route path="/factories/:factoryId/employees" element={<AuthGate sectionLabel="員工紀錄"><EmployeeListPage /></AuthGate>} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </AppShell>
+    <>
+      <PreserveScrollPosition />
+      <AppShell>
+        <Routes>
+          <Route path={ROUTES.factoryList} element={<FactoryListPage />} />
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.register} element={<RegisterPage />} />
+          <Route path="/factories/:factoryId" element={<SaleRecordsPage />} />
+          <Route path="/factories/:factoryId/sales" element={<SaleRecordsPage />} />
+          <Route path="/factories/:factoryId/exchanges/:exchangeId" element={<ExchangeDetailsPage />} />
+          <Route path="/factories/:factoryId/sensors" element={<AuthGate sectionLabel="感測器紀錄"><SensorListPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/sensors/:sensorId" element={<AuthGate sectionLabel="感測器資訊"><SensorDetailsPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/sensors/:sensorId/log" element={<AuthGate sectionLabel="感測器日誌"><SensorLogPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/employees" element={<AuthGate sectionLabel="員工紀錄"><EmployeeListPage /></AuthGate>} />
+          <Route path="/factories/:factoryId/anomalies" element={<AuthGate sectionLabel="工廠異常"><FactoryAnomaliesPage /></AuthGate>} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AppShell>
+    </>
   );
 }
 
-export function App({ queryService, authService }: AppProps) {
-  const activeService = useMemo(
-    () => queryService ?? resolveDefaultQueryService(),
-    [queryService],
-  );
-  const activeAuthService = useMemo(
-    () => authService ?? (isSampleAuthRoute()
-      ? createSampleAuthService()
-      : createHttpAuthService(getApiBaseUrl())),
-    [authService],
+export function App({ apiClient, authService, mocks }: AppProps) {
+  const rootScope = useMemo(
+    () => createRootScope({
+      apiBaseUrl: getApiBaseUrl(),
+      mocks,
+      apiClient,
+      authService,
+    }),
+    [apiClient, authService, mocks],
   );
 
   return (
     <HashRouter>
-      <QueryServiceProvider service={activeService}>
-        <AuthProvider service={activeAuthService}>
+      <ApiClientProvider client={rootScope.apiClient}>
+        <AuthProvider service={rootScope.authService}>
           <AppContent />
         </AuthProvider>
-      </QueryServiceProvider>
+      </ApiClientProvider>
     </HashRouter>
   );
 }

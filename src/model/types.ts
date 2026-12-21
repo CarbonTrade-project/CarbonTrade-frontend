@@ -12,11 +12,15 @@ export interface FactorySummary {
   readonly carbonBalance: number;
   readonly latestSale: LatestSaleSummary | null;
   readonly address?: string;
+  readonly purpose?: string;
 }
 
 export interface CreateFactoryInput {
+  readonly id: string;
   readonly name: string;
   readonly address: string;
+  readonly purpose: string;
+  readonly carbonBalance: number;
 }
 
 export interface SaleRecord {
@@ -41,8 +45,7 @@ export interface ExchangeDetails {
 export interface SensorDetails {
   readonly id: string;
   readonly factoryId: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }
@@ -66,6 +69,7 @@ export interface AnomalyRecord {
   readonly resolutionStatus: AnomalyResolutionStatus;
   readonly logIds: readonly string[];
   readonly handlerEmployeeIds: readonly string[];
+  readonly updatedBy?: string;
 }
 
 export interface EmployeeRecord {
@@ -74,20 +78,17 @@ export interface EmployeeRecord {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export interface CreateSensorInput {
   readonly id: string;
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }
 
 export interface UpdateSensorInput {
-  readonly manufacturer: string;
-  readonly model: string;
+  readonly manufacturer_model: string;
   readonly measurementRange: string;
   readonly notes: string;
 }
@@ -115,6 +116,7 @@ export interface UpdateAnomalyInput {
   readonly resolutionStatus?: AnomalyResolutionStatus;
   readonly logIds?: readonly string[];
   readonly handlerEmployeeIds?: readonly string[];
+  readonly updatedBy?: string;
 }
 
 export interface CreateEmployeeInput {
@@ -122,14 +124,12 @@ export interface CreateEmployeeInput {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export interface UpdateEmployeeInput {
   readonly name: string;
   readonly jobTitle: string;
   readonly telephone: string;
-  readonly isCompanyEmployee: boolean;
 }
 
 export type QueryState<T> =

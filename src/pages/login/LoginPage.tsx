@@ -27,12 +27,6 @@ export function LoginPage() {
 
   return (
     <section className="page-section auth-page" aria-labelledby="login-heading">
-      <div className="breadcrumb-row">
-        <Link to={ROUTES.factoryList} className="back-link">
-          ← 返回工廠列表
-        </Link>
-      </div>
-
       <header className="page-header">
         <p className="meta-label">帳戶登入</p>
         <h1 id="login-heading" className="page-title">

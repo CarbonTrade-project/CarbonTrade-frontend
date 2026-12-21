@@ -1,8 +1,15 @@
 import { useCallback, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import {
+  deleteEmployee as deleteEmployeeApi,
+  getEmployeesByFactory,
+  updateEmployee as updateEmployeeApi,
+} from '../../api/endpoints/employee.api';
+import { getFactoryById } from '../../api/endpoints/factory.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
+import { useDebouncedValue } from '../../controller/useDebouncedValue';
 import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets, type AuthUser } from '../../model/authTypes';
-import { useQueryService } from '../../model/queryServiceContext';
 import type {
   EmployeeRecord,
   FactorySummary,
@@ -19,10 +26,7 @@ export interface EmployeeListControllerResult {
   readonly queryState: QueryState<EmployeeListPageData>;
   readonly canManageEmployees: boolean;
   searchAvailableEmployee: (query: string) => Promise<AuthUser | null>;
-  addEmployee: (
-    employeeUserId: string,
-    isCompanyEmployee?: boolean,
-  ) => Promise<void>;
+  addEmployee: (employeeUserId: string) => Promise<void>;
   updateEmployee: (
     employeeId: string,
     input: UpdateEmployeeInput,
@@ -32,20 +36,22 @@ export interface EmployeeListControllerResult {
 
 export function useEmployeeListController(
   factoryId: string,
+  searchQuery = '',
 ): EmployeeListControllerResult {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { authService, currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), 300);
 
   const canManageEmployees = canManageFactoryAssets(currentUser, factoryId);
 
   const queryState = useAsyncQuery<EmployeeListPageData>(
-    queryService,
-    `employee-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
+    client,
+    `employee-list:${factoryId}:${debouncedQuery}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, employees] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getEmployeesByFactory(factoryId),
+        getFactoryById(client, factoryId),
+        getEmployeesByFactory(client, factoryId, debouncedQuery || undefined),
       ]);
 
       if (!factory) {
@@ -71,13 +77,9 @@ export function useEmployeeListController(
   }, [canManageEmployees]);
 
   const addEmployee = useCallback(
-    async (employeeUserId: string, isCompanyEmployee = true): Promise<void> => {
+    async (employeeUserId: string): Promise<void> => {
       assertCanManage();
-      await authService.addEmployeeToFactory(
-        factoryId,
-        employeeUserId,
-        isCompanyEmployee,
-      );
+      await authService.addEmployeeToFactory(factoryId, employeeUserId);
       setRefreshTick((tick) => tick + 1);
     },
     [assertCanManage, authService, factoryId],
@@ -94,19 +96,19 @@ export function useEmployeeListController(
   const updateEmployee = useCallback(
     async (employeeId: string, input: UpdateEmployeeInput): Promise<void> => {
       assertCanManage();
-      await queryService.updateEmployee(factoryId, employeeId, input);
+      await updateEmployeeApi(client, factoryId, employeeId, input);
       setRefreshTick((tick) => tick + 1);
     },
-    [assertCanManage, queryService, factoryId],
+    [assertCanManage, client, factoryId],
   );
 
   const deleteEmployee = useCallback(
     async (employeeId: string): Promise<void> => {
       assertCanManage();
-      await queryService.deleteEmployee(factoryId, employeeId);
+      await deleteEmployeeApi(client, factoryId, employeeId);
       setRefreshTick((tick) => tick + 1);
     },
-    [assertCanManage, queryService, factoryId],
+    [assertCanManage, client, factoryId],
   );
 
   return {

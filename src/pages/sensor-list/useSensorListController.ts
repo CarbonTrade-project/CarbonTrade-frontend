@@ -1,13 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useApiClient } from '../../api/apiClientContext';
+import { getFactoryById } from '../../api/endpoints/factory.api';
+import {
+  createSensor as createSensorApi,
+  deleteSensor as deleteSensorApi,
+  getSensorsByFactory,
+  updateSensor as updateSensorApi,
+} from '../../api/endpoints/sensor.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
+import { useDebouncedValue } from '../../controller/useDebouncedValue';
 import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets } from '../../model/authTypes';
-import { useQueryService } from '../../model/queryServiceContext';
 import type {
   CreateSensorInput,
   FactorySummary,
   QueryState,
   SensorDetails,
+  UpdateSensorInput,
 } from '../../model/types';
 
 export interface SensorListPageData {
@@ -22,12 +31,14 @@ export interface SensorListControllerResult {
   readonly filteredSensors: readonly SensorDetails[];
   readonly canManageSensors: boolean;
   createSensor: (input: CreateSensorInput) => Promise<void>;
+  updateSensor: (sensorId: string, input: UpdateSensorInput) => Promise<void>;
+  deleteSensor: (sensorId: string) => Promise<void>;
 }
 
 export function useSensorListController(
   factoryId: string,
 ): SensorListControllerResult {
-  const queryService = useQueryService();
+  const client = useApiClient();
   const { currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
   const [filterState, setFilterState] = useState<{
@@ -43,18 +54,19 @@ export function useSensorListController(
   // Automatically clears the sensor ID filter when factoryId changes.
   const sensorIdQuery =
     filterState.factoryId === factoryId ? filterState.query : '';
+  const debouncedSensorQuery = useDebouncedValue(sensorIdQuery.trim(), 300);
 
   const setSensorIdQuery = (query: string) => {
     setFilterState({ factoryId, query });
   };
 
   const queryState = useAsyncQuery<SensorListPageData>(
-    queryService,
-    `sensor-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
+    client,
+    `sensor-list:${factoryId}:${debouncedSensorQuery}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, sensors] = await Promise.all([
-        queryService.getFactoryById(factoryId),
-        queryService.getSensorsByFactory(factoryId),
+        getFactoryById(client, factoryId),
+        getSensorsByFactory(client, factoryId, debouncedSensorQuery || undefined),
       ]);
 
       if (!factory) {
@@ -78,26 +90,38 @@ export function useSensorListController(
           '只有此工廠的負責人可以新增感測器。',
         );
       }
-      await queryService.createSensor(factoryId, input);
+      await createSensorApi(client, factoryId, input);
       setRefreshTick((tick) => tick + 1);
     },
-    [canManageSensors, queryService, factoryId],
+    [canManageSensors, client, factoryId],
   );
 
-  const sensors = useMemo<readonly SensorDetails[]>(
+  const updateSensor = useCallback(
+    async (sensorId: string, input: UpdateSensorInput): Promise<void> => {
+      if (!canManageSensors) {
+        throw new Error('只有此工廠的負責人可以編輯感測器。');
+      }
+      await updateSensorApi(client, factoryId, sensorId, input);
+      setRefreshTick((tick) => tick + 1);
+    },
+    [canManageSensors, client, factoryId],
+  );
+
+  const deleteSensor = useCallback(
+    async (sensorId: string): Promise<void> => {
+      if (!canManageSensors) {
+        throw new Error('只有此工廠的負責人可以刪除感測器。');
+      }
+      await deleteSensorApi(client, factoryId, sensorId);
+      setRefreshTick((tick) => tick + 1);
+    },
+    [canManageSensors, client, factoryId],
+  );
+
+  const filteredSensors = useMemo<readonly SensorDetails[]>(
     () => (queryState.status === 'ready' ? queryState.data.sensors : []),
     [queryState],
   );
-
-  const filteredSensors = useMemo<readonly SensorDetails[]>(() => {
-    const trimmed = sensorIdQuery.trim().toLowerCase();
-    if (trimmed === '') {
-      return sensors;
-    }
-    return sensors.filter((sensor) =>
-      sensor.id.toLowerCase().includes(trimmed),
-    );
-  }, [sensors, sensorIdQuery]);
 
   return {
     queryState,
@@ -106,5 +130,7 @@ export function useSensorListController(
     filteredSensors,
     canManageSensors,
     createSensor,
+    updateSensor,
+    deleteSensor,
   };
 }

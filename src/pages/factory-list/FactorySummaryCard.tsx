@@ -20,10 +20,7 @@ export function FactorySummaryCard({
     >
       <div className="factory-card-header">
         <div>
-          <span className="meta-label numeric">
-            {factory.id}
-            {isOwn && ' · 我的公司'}
-          </span>
+          <span className="meta-label numeric">{factory.id}</span>
           <h2 className="factory-card-name">
             <Link to={href} className="factory-card-link">
               {factory.name}

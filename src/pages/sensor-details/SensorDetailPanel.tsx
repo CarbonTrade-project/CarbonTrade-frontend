@@ -21,11 +21,7 @@ export function SensorDetailPanel({
         </div>
         <div className="detail-row">
           <dt className="meta-label">廠牌</dt>
-          <dd className="detail-value">{sensor.manufacturer}</dd>
-        </div>
-        <div className="detail-row">
-          <dt className="meta-label">型號</dt>
-          <dd className="detail-value numeric">{sensor.model}</dd>
+          <dd className="detail-value">{sensor.manufacturer_model}</dd>
         </div>
         <div className="detail-row">
           <dt className="meta-label">資料範圍</dt>
