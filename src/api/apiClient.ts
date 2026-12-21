@@ -1,9 +1,9 @@
 import { getAccessToken } from './authTokenStorage';
 import {
   ApiError,
+  isUnauthorizedError,
   normalizeApiError,
   parseHttpErrorResponse,
-  isUnauthorizedError,
 } from './apiError';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -11,8 +11,8 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export interface ApiRequest {
   readonly method: HttpMethod;
   readonly path: string;
-  readonly headers?: Readonly<Record<string, string>>;
   readonly body?: unknown;
+  readonly headers?: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
 }
 
@@ -23,6 +23,7 @@ export interface ApiResponse {
 }
 
 export type ApiTransport = (request: ApiRequest) => Promise<ApiResponse>;
+export type ApiTransportWrapper = (transport: ApiTransport) => ApiTransport;
 
 export interface FetchTransportOptions {
   readonly baseUrl?: string;
@@ -53,6 +54,50 @@ export interface ApiClient {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+const AUTH_ENDPOINTS = new Set([
+  '/api/v1/auth/me',
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/logout',
+]);
+
+function shouldDispatchUnauthorizedEvent(path: string): boolean {
+  const cleanPath = path.split('?')[0];
+  return !AUTH_ENDPOINTS.has(cleanPath);
+}
+
+/**
+ * 統一組裝每次 fetch 請求的 Header：
+ * - Accept: application/json
+ * - Authorization: Bearer <token>（若有登入 token 且未手動覆寫）
+ * - Content-Type: application/json（非 GET 且有 body 時）
+ */
+export function buildRequestHeaders(
+  request: ApiRequest,
+  defaultHeaders: Readonly<Record<string, string>> = {},
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...defaultHeaders,
+    ...request.headers,
+  };
+
+  const accessToken = getAccessToken();
+  if (accessToken && !headers['Authorization']) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
+  }
+
+  const hasBody = request.body !== undefined && request.method !== 'GET';
+  if (hasBody && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  return headers;
+}
+
+/**
+ * 底層 fetch 傳輸層：只負責發送 HTTP 請求、超時控制與解析 JSON。
+ */
 export function createFetchTransport(
   options: FetchTransportOptions = {},
 ): ApiTransport {
@@ -87,21 +132,8 @@ export function createFetchTransport(
     }
 
     const url = `${normalizedBaseUrl}${request.path}`;
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-      ...defaultHeaders,
-      ...request.headers,
-    };
-
-    const accessToken = getAccessToken();
-    if (accessToken && !headers['Authorization']) {
-      headers['Authorization'] = `Bearer ${accessToken}`;
-    }
-
+    const headers = buildRequestHeaders(request, defaultHeaders);
     const hasBody = request.body !== undefined && request.method !== 'GET';
-    if (hasBody && !headers['Content-Type']) {
-      headers['Content-Type'] = 'application/json';
-    }
 
     try {
       const response = await fetchImpl(url, {
@@ -136,8 +168,6 @@ export function createFetchTransport(
         ok: response.ok,
         data,
       };
-    } catch (error) {
-      throw normalizeApiError(error);
     } finally {
       if (timer !== null) {
         clearTimeout(timer);
@@ -149,47 +179,51 @@ export function createFetchTransport(
   };
 }
 
-const AUTH_ENDPOINTS = new Set([
-  '/api/v1/auth/me',
-  '/api/v1/auth/login',
-  '/api/v1/auth/register',
-  '/api/v1/auth/logout',
-]);
-
-function shouldDispatchUnauthorizedEvent(path: string): boolean {
-  const cleanPath = path.split('?')[0];
-  return !AUTH_ENDPOINTS.has(cleanPath);
-}
-
-export function createApiClient(transport: ApiTransport): ApiClient {
-  async function request<T>(req: ApiRequest): Promise<T> {
+/**
+ * 錯誤正規化組合器：將網路錯誤、逾時與非 2xx HTTP 狀態統一轉成 ApiError。
+ */
+export function withErrorHandling(transport: ApiTransport): ApiTransport {
+  return async (request: ApiRequest): Promise<ApiResponse> => {
     let response: ApiResponse;
     try {
-      response = await transport(req);
+      response = await transport(request);
     } catch (error) {
-      const normalizedError = normalizeApiError(error);
-      if (
-        isUnauthorizedError(normalizedError) &&
-        shouldDispatchUnauthorizedEvent(req.path) &&
-        typeof window !== 'undefined'
-      ) {
-        window.dispatchEvent(new Event('carbontrade:unauthorized'));
-      }
-      throw normalizedError;
+      throw normalizeApiError(error);
     }
 
     if (!response.ok) {
-      const apiError = parseHttpErrorResponse(response.status, response.data);
+      throw parseHttpErrorResponse(response.status, response.data);
+    }
+
+    return response;
+  };
+}
+
+/**
+ * 認證錯誤組合器：當受保護 API 回傳 401 時派發全域事件通知 AuthContext。
+ */
+export function withAuthError(transport: ApiTransport): ApiTransport {
+  return async (request: ApiRequest): Promise<ApiResponse> => {
+    try {
+      return await transport(request);
+    } catch (error) {
       if (
-        isUnauthorizedError(apiError) &&
-        shouldDispatchUnauthorizedEvent(req.path) &&
+        isUnauthorizedError(error) &&
+        shouldDispatchUnauthorizedEvent(request.path) &&
         typeof window !== 'undefined'
       ) {
         window.dispatchEvent(new Event('carbontrade:unauthorized'));
       }
-      throw apiError;
+      throw error;
     }
+  };
+}
 
+export function createApiClient(transport: ApiTransport): ApiClient {
+  const execute = withAuthError(withErrorHandling(transport));
+
+  async function request<T>(req: ApiRequest): Promise<T> {
+    const response = await execute(req);
     return response.data as T;
   }
 
