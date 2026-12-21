@@ -66,11 +66,7 @@ export function FactoryAnomalyTable({
   }
 
   return (
-    <section className="anomaly-section" aria-labelledby="anomaly-heading">
-      <div className="section-subheader">
-        <h2 id="anomaly-heading" className="section-title">異常紀錄</h2>
-        <p className="meta-label">共 {rows.length} 筆</p>
-      </div>
+    <div aria-label="異常紀錄">
       {actionError ? <p className="inline-error" role="alert">{actionError}</p> : null}
       {rows.length === 0 ? (
         <p className="state-description">目前沒有異常紀錄。</p>
@@ -180,6 +176,6 @@ export function FactoryAnomalyTable({
           </section>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }

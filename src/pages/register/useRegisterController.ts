@@ -31,6 +31,7 @@ export interface RegisterControllerResult {
   readonly newFactoryCarbonBalance: string;
   readonly error: string | null;
   readonly isSubmitting: boolean;
+  readonly canSubmit: boolean;
   setUsername: (value: string) => void;
   setDisplayName: (value: string) => void;
   setPassword: (value: string) => void;
@@ -151,23 +152,32 @@ export function useRegisterController(
 
   const ownedFactoryId = selectedFactory?.id ?? '';
 
+  const parsedCarbonBalance = Number(newFactoryCarbonBalance);
+  const isNewFactoryValid =
+    newFactoryId.trim().length > 0
+    && newFactoryId.trim().length <= 10
+    && newFactoryName.trim().length > 0
+    && newFactoryAddress.trim().length > 0
+    && newFactoryPurpose.trim().length > 0
+    && newFactoryCarbonBalance.trim().length > 0
+    && Number.isFinite(parsedCarbonBalance)
+    && parsedCarbonBalance >= 0;
+
+  const canSubmit =
+    role !== 'owner'
+    || (factoryMode === 'search' ? ownedFactoryId.length > 0 : isNewFactoryValid);
+
   const submit = async () => {
     setError(null);
 
     let newFactory: CreateFactoryInput | undefined;
-    if (role === 'owner' && factoryMode === 'create') {
-      const parsedCarbonBalance = Number(newFactoryCarbonBalance);
-      const validNewFactory =
-        newFactoryId.trim().length > 0
-        && newFactoryId.trim().length <= 10
-        && newFactoryName.trim().length > 0
-        && newFactoryAddress.trim().length > 0
-        && newFactoryPurpose.trim().length > 0
-        && newFactoryCarbonBalance.trim().length > 0
-        && Number.isFinite(parsedCarbonBalance)
-        && parsedCarbonBalance >= 0;
+    if (role === 'owner' && factoryMode === 'search' && !ownedFactoryId) {
+      setError('廠區負責人必須先選擇現有工廠，或切換建立新工廠。');
+      return;
+    }
 
-      if (!validNewFactory) {
+    if (role === 'owner' && factoryMode === 'create') {
+      if (!isNewFactoryValid) {
         setError('請完整填寫工廠編號（最多 10 字元）、名稱、地址、用途與有效的剩餘碳額度。');
         return;
       }
@@ -230,6 +240,7 @@ export function useRegisterController(
     newFactoryCarbonBalance,
     error,
     isSubmitting,
+    canSubmit,
     setUsername,
     setDisplayName,
     setPassword,

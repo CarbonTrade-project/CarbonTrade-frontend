@@ -7,6 +7,7 @@ import {
 } from '../../api/endpoints/employee.api';
 import { getFactoryById } from '../../api/endpoints/factory.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
+import { useDebouncedValue } from '../../controller/useDebouncedValue';
 import { useAuth } from '../../model/authContextDef';
 import { canManageFactoryAssets, type AuthUser } from '../../model/authTypes';
 import type {
@@ -35,20 +36,22 @@ export interface EmployeeListControllerResult {
 
 export function useEmployeeListController(
   factoryId: string,
+  searchQuery = '',
 ): EmployeeListControllerResult {
   const client = useApiClient();
   const { authService, currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), 300);
 
   const canManageEmployees = canManageFactoryAssets(currentUser, factoryId);
 
   const queryState = useAsyncQuery<EmployeeListPageData>(
     client,
-    `employee-list:${factoryId}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
+    `employee-list:${factoryId}:${debouncedQuery}:${refreshTick}:${currentUser?.id ?? 'guest'}`,
     async () => {
       const [factory, employees] = await Promise.all([
         getFactoryById(client, factoryId),
-        getEmployeesByFactory(client, factoryId),
+        getEmployeesByFactory(client, factoryId, debouncedQuery || undefined),
       ]);
 
       if (!factory) {

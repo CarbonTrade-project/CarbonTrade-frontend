@@ -20,10 +20,11 @@ import {
 export async function getSensorsByFactory(
   client: ApiClient,
   factoryId: string,
+  query?: string,
 ): Promise<readonly SensorDetails[]> {
   try {
     const response = await client.get<ListResponseDto<SensorDetailsDto>>(
-      API_ROUTES.factories.sensors(factoryId),
+      API_ROUTES.factories.sensors(factoryId, query),
     );
     return response.items.map(SensorCodec.fromApi);
   } catch (error) {

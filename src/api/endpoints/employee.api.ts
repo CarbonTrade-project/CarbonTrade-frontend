@@ -11,10 +11,11 @@ import { EmployeeCodec, type EmployeeRecordDto, type ListResponseDto } from '../
 export async function getEmployeesByFactory(
   client: ApiClient,
   factoryId: string,
+  query?: string,
 ): Promise<readonly EmployeeRecord[]> {
   try {
     const response = await client.get<ListResponseDto<EmployeeRecordDto>>(
-      API_ROUTES.factories.employees(factoryId),
+      API_ROUTES.factories.employees(factoryId, query),
     );
     return response.items.map(EmployeeCodec.fromApi);
   } catch (error) {

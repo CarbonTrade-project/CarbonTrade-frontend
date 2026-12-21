@@ -12,10 +12,11 @@ export async function getAnomaliesBySensor(
   client: ApiClient,
   factoryId: string,
   sensorId: string,
+  query?: string,
 ): Promise<readonly AnomalyRecord[]> {
   try {
     const response = await client.get<ListResponseDto<AnomalyRecordDto>>(
-      API_ROUTES.factories.sensorAnomalies(factoryId, sensorId),
+      API_ROUTES.factories.sensorAnomalies(factoryId, sensorId, query),
     );
     return response.items.map(AnomalyCodec.fromApi);
   } catch (error) {

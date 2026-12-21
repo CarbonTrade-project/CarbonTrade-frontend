@@ -1,10 +1,11 @@
 import { FactoryHeaderTabs } from '../../components/FactoryHeaderTabs';
 import {
   EmptyMessage,
-  LoadingMessage,
   NotFoundMessage,
   ReadErrorMessage,
+  TableSkeleton,
 } from '../../components/QueryStateView';
+import { ExchangeDetailModal } from './ExchangeDetailModal';
 import { ExchangeFilter } from './ExchangeFilter';
 import { SaleRecordsTable } from './SaleRecordsTable';
 import { useSaleRecordsController } from './useSaleRecordsController';
@@ -15,6 +16,10 @@ import { Pagination } from '../../components/Pagination';
 export function SaleRecordsPage() {
   const { factoryId = '' } = useParams();
   const [page, setPage] = useState(1);
+  const [activeExchange, setActiveExchange] = useState<{
+    readonly id: string;
+    readonly name: string;
+  } | null>(null);
   const pageSize = 20;
   const {
     queryState,
@@ -32,7 +37,7 @@ export function SaleRecordsPage() {
   if (queryState.status === 'loading') {
     return (
       <section className="page-section">
-        <LoadingMessage label="正在載入交易紀錄…" />
+        <TableSkeleton rows={6} columns={6} label="正在載入交易紀錄…" />
       </section>
     );
   }
@@ -77,8 +82,6 @@ export function SaleRecordsPage() {
       />
 
       <div className="tab-panel">
-        <h2 className="section-heading">交易紀錄</h2>
-
         {sales.length === 0 ? (
           <EmptyMessage
             title="尚無交易紀錄"
@@ -102,8 +105,8 @@ export function SaleRecordsPage() {
             ) : (
               <>
               <SaleRecordsTable
-                factoryId={factory.id}
                 records={filteredSales.slice((Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize))) * pageSize)}
+                onSelectExchange={(id, name) => setActiveExchange({ id, name })}
               />
               <Pagination currentPage={Math.min(page, Math.max(1, Math.ceil(filteredSales.length / pageSize)))} pageSize={pageSize} totalItems={filteredSales.length} onPageChange={setPage} />
               </>
@@ -111,6 +114,14 @@ export function SaleRecordsPage() {
           </>
         )}
       </div>
+
+      {activeExchange ? (
+        <ExchangeDetailModal
+          exchangeId={activeExchange.id}
+          exchangeName={activeExchange.name}
+          onClose={() => setActiveExchange(null)}
+        />
+      ) : null}
     </section>
   );
 }

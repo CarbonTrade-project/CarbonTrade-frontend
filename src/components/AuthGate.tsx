@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../model/authContextDef';
-import { canAccessFactoryInternalData } from '../model/authTypes';
+import {
+  canAccessFactoryInternalData,
+  isDevAuthBypassEnabled,
+} from '../model/authTypes';
 import { LoadingMessage } from './QueryStateView';
 
 export interface AuthGateProps {
@@ -14,6 +17,10 @@ export function AuthGate({ sectionLabel, children }: AuthGateProps) {
   const location = useLocation();
   const returnTo = location.pathname + location.search;
   const { currentUser, isLoading } = useAuth();
+
+  if (isDevAuthBypassEnabled()) {
+    return <>{children}</>;
+  }
 
   if (isLoading) {
     return (
