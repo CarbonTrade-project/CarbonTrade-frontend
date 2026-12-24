@@ -25,7 +25,7 @@ export const API_ROUTE_TEMPLATES = {
   factoryEmployeeDetail: '/api/v1/factories/:factoryId/employees/:employeeId',
   factoryApiKeys: '/api/v1/factories/:factoryId/api-keys',
   factoryApiKeyDetail: '/api/v1/factories/:factoryId/api-keys/:keyId',
-  factoryAnomalies: '/api/v1/factories/:factoryId/anomalies',
+  factoryAnomalies: '/api/v1/factories/:factoryId/sensors/anomalies',
 } as const;
 
 export function buildRoutePath(

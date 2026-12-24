@@ -1,5 +1,5 @@
 import { useApiClient } from '../../api/apiClientContext';
-import { getSensorLogById } from '../../api/endpoints/sensor.api';
+import { getSensorLog } from '../../api/endpoints/sensor.api';
 import { useAsyncQuery } from '../../controller/useAsyncQuery';
 import type { QueryState, SensorLogEntry } from '../../model/types';
 
@@ -13,7 +13,8 @@ export function useSensorLogDetailController(
     client,
     `sensor-log-detail:${factoryId}:${sensorId}:${logId}`,
     async () => {
-      const entry = await getSensorLogById(client, factoryId, sensorId, logId);
+      const entries = await getSensorLog(client, factoryId, sensorId);
+      const entry = entries.find((item) => item.id === logId) ?? null;
       if (!entry) {
         return {
           status: 'not-found',

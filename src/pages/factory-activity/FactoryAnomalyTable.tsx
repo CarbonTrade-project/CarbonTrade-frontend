@@ -6,6 +6,7 @@ import type {
   UpdateAnomalyInput,
 } from '../../model/types';
 import { Pagination } from '../../components/Pagination';
+import { SensorLogDetailModal } from '../sensor-log/SensorLogDetailModal';
 
 export interface AnomalyTableRow {
   readonly anomaly: AnomalyRecord;
@@ -16,7 +17,7 @@ export interface FactoryAnomalyTableProps {
   readonly rows: readonly AnomalyTableRow[];
   readonly canOperate: boolean;
   readonly onSelectSensor: (sensor: SensorDetails) => void;
-  readonly onSelectLog: (sensor: SensorDetails, logId: string) => void;
+  readonly onSelectLog?: (sensor: SensorDetails, logId: string) => void;
   readonly onUpdateAnomaly: (
     sensorId: string,
     anomaly: AnomalyRecord,
@@ -32,7 +33,6 @@ export function FactoryAnomalyTable({
   rows,
   canOperate,
   onSelectSensor,
-  onSelectLog,
   onUpdateAnomaly,
 }: FactoryAnomalyTableProps) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -40,6 +40,11 @@ export function FactoryAnomalyTable({
   const [pendingStatus, setPendingStatus] = useState<{
     readonly row: AnomalyTableRow;
     readonly status: AnomalyResolutionStatus;
+  } | null>(null);
+  const [activeLog, setActiveLog] = useState<{
+    readonly factoryId: string;
+    readonly sensor: SensorDetails;
+    readonly logId: string;
   } | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -136,7 +141,7 @@ export function FactoryAnomalyTable({
                           </span>
                         )}
                       </td>
-                      <td>{anomaly.updatedBy ?? '—'}</td>
+                      <td>{anomaly.updatedBy || '—'}</td>
                       <td>
                         {anomaly.logIds.length > 0 ? (
                           <div className="anomaly-log-links">
@@ -145,7 +150,13 @@ export function FactoryAnomalyTable({
                                 key={logId}
                                 type="button"
                                 className="inline-link-button numeric"
-                                onClick={() => onSelectLog(sensor, logId)}
+                                onClick={() =>
+                                  setActiveLog({
+                                    factoryId: anomaly.factoryId,
+                                    sensor,
+                                    logId,
+                                  })
+                                }
                               >
                                 {logId}
                               </button>
@@ -166,6 +177,17 @@ export function FactoryAnomalyTable({
           />
         </div>
       )}
+
+      {activeLog ? (
+        <SensorLogDetailModal
+          factoryId={activeLog.factoryId}
+          sensorId={activeLog.sensor.id}
+          logId={activeLog.logId}
+          sensor={activeLog.sensor}
+          onClose={() => setActiveLog(null)}
+        />
+      ) : null}
+
       {pendingStatus ? (
         <div className="modal-backdrop" role="presentation">
           <section
