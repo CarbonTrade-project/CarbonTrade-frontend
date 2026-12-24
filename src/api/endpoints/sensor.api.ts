@@ -124,3 +124,21 @@ export async function updateSensorLog(
   );
   return SensorLogCodec.fromApi(dto);
 }
+
+
+export async function getSensorLogById(
+  client: ApiClient,
+  factoryId: string,
+  sensorId: string,
+  logId: string,
+): Promise<SensorLogEntry | null> {
+  try {
+    const dto = await client.get<SensorLogEntryDto>(
+      API_ROUTES.factories.sensorLogDetail(factoryId, sensorId, logId),
+    );
+    return SensorLogCodec.fromApi(dto);
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
+}

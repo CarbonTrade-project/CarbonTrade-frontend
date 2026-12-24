@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   EmptyMessage,
@@ -5,6 +6,7 @@ import {
   NotFoundMessage,
   ReadErrorMessage,
 } from '../../components/QueryStateView';
+import { SensorLogDetailModal } from './SensorLogDetailModal';
 import { SensorLogTable } from './SensorLogTable';
 import { useSensorLogController } from './useSensorLogController';
 
@@ -16,6 +18,9 @@ export function SensorLogPage() {
     ? routeState.openLogId
     : undefined;
   const { queryState } = useSensorLogController(factoryId, sensorId);
+
+  const [manualLogId, setManualLogId] = useState<string | null>(null);
+  const [dismissedOpenLogId, setDismissedOpenLogId] = useState<string | null>(null);
 
   const detailsHref = `/factories/${encodeURIComponent(factoryId)}/sensors/${encodeURIComponent(sensorId)}`;
   const sensorsHref = `/factories/${encodeURIComponent(factoryId)}/sensors`;
@@ -76,6 +81,17 @@ export function SensorLogPage() {
 
   const { factory, sensor, entries } = queryState.data;
 
+  const initialOpenLogId =
+    openLogId && dismissedOpenLogId !== openLogId ? openLogId : null;
+  const activeLogId = manualLogId ?? initialOpenLogId;
+
+  const closeModal = () => {
+    setManualLogId(null);
+    if (openLogId) {
+      setDismissedOpenLogId(openLogId);
+    }
+  };
+
   return (
     <section className="page-section" aria-labelledby="sensor-log-heading">
       <div className="breadcrumb-row">
@@ -101,8 +117,17 @@ export function SensorLogPage() {
       ) : (
         <SensorLogTable
           entries={entries}
+          onSelectEntry={(entry) => setManualLogId(entry.id)}
+        />
+      )}
+
+      {activeLogId && (
+        <SensorLogDetailModal
+          factoryId={factoryId}
+          sensorId={sensorId}
+          logId={activeLogId}
           sensor={sensor}
-          openLogId={openLogId}
+          onClose={closeModal}
         />
       )}
     </section>

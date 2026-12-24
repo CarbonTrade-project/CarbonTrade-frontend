@@ -24,6 +24,10 @@ export interface FactoryAnomalyTableProps {
   ) => Promise<void>;
 }
 
+function getRowKey(row: AnomalyTableRow): string {
+  return `${row.sensor.id}:${row.anomaly.id}`;
+}
+
 export function FactoryAnomalyTable({
   rows,
   canOperate,
@@ -32,7 +36,7 @@ export function FactoryAnomalyTable({
   onUpdateAnomaly,
 }: FactoryAnomalyTableProps) {
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyAnomalyId, setBusyAnomalyId] = useState<string | null>(null);
+  const [busyRowKey, setBusyRowKey] = useState<string | null>(null);
   const [pendingStatus, setPendingStatus] = useState<{
     readonly row: AnomalyTableRow;
     readonly status: AnomalyResolutionStatus;
@@ -45,7 +49,7 @@ export function FactoryAnomalyTable({
     row: AnomalyTableRow,
     input: UpdateAnomalyInput,
   ): Promise<boolean> {
-    setBusyAnomalyId(row.anomaly.id);
+    setBusyRowKey(getRowKey(row));
     setActionError(null);
     try {
       await onUpdateAnomaly(row.sensor.id, row.anomaly, input);
@@ -54,7 +58,7 @@ export function FactoryAnomalyTable({
       setActionError(err instanceof Error ? err.message : '無法更新異常資料。');
       return false;
     } finally {
-      setBusyAnomalyId(null);
+      setBusyRowKey(null);
     }
   }
 
@@ -65,6 +69,10 @@ export function FactoryAnomalyTable({
     });
     if (saved) setPendingStatus(null);
   }
+
+  const isPendingBusy = pendingStatus
+    ? busyRowKey === getRowKey(pendingStatus.row)
+    : false;
 
   return (
     <div aria-label="異常紀錄">
@@ -86,68 +94,76 @@ export function FactoryAnomalyTable({
               </tr>
             </thead>
             <tbody>
-              {rows.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((row) => {
-                const { anomaly, sensor } = row;
-                const isBusy = busyAnomalyId === anomaly.id;
-                return (
-                  <tr key={anomaly.id} data-testid={`anomaly-row-${anomaly.id}`}>
-                    <td className="numeric">{anomaly.id}</td>
-                    <td className="numeric">
-                      <button
-                        type="button"
-                        className="inline-link-button"
-                        onClick={() => onSelectSensor(sensor)}
-                      >
-                        {sensor.id}
-                      </button>
-                    </td>
-                    <td><div className="anomaly-type">{anomaly.type}</div></td>
-                    <td><div className="anomaly-description">{anomaly.description}</div></td>
-                    <td>
-                      {canOperate ? (
-                        <select
-                          className={`handling-status-select ${anomaly.resolutionStatus === 'resolved' ? 'handling-status-select--handled' : 'handling-status-select--pending'}`}
-                          aria-label={`異常 ${anomaly.id} 的處理情況`}
-                          value={anomaly.resolutionStatus === 'resolved' ? '1' : '0'}
-                          disabled={isBusy}
-                          onChange={(event) => {
-                            const resolutionStatus: AnomalyResolutionStatus = event.target.value === '1' ? 'resolved' : 'unresolved';
-                            setActionError(null);
-                            setPendingStatus({ row, status: resolutionStatus });
-                          }}
+              {rows
+                .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                .map((row, index) => {
+                  const { anomaly, sensor } = row;
+                  const rowKey = getRowKey(row);
+                  const isBusy = busyRowKey === rowKey;
+                  return (
+                    <tr key={`${rowKey}:${index}`} data-testid={`anomaly-row-${anomaly.id}`}>
+                      <td className="numeric">{anomaly.id}</td>
+                      <td className="numeric">
+                        <button
+                          type="button"
+                          className="inline-link-button"
+                          onClick={() => onSelectSensor(sensor)}
                         >
-                          <option value="0">未處理</option>
-                          <option value="1">已處理</option>
-                        </select>
-                      ) : (
-                        <span className={`status-badge status-anomaly-${anomaly.resolutionStatus}`}>
-                          {anomaly.resolutionStatus === 'resolved' ? '1｜已處理' : '0｜未處理'}
-                        </span>
-                      )}
-                    </td>
-                    <td>{anomaly.updatedBy ?? '—'}</td>
-                    <td>
-                      {anomaly.logIds.length > 0 ? (
-                        <div className="anomaly-log-links">
-                          {anomaly.logIds.map((logId) => (
-                            <button
-                              key={logId}
-                              type="button"
-                              className="inline-link-button numeric"
-                              onClick={() => onSelectLog(sensor, logId)}
-                            >
-                              {logId}
-                            </button>
-                          ))}
-                        </div>
-                      ) : <span>—</span>}
-                    </td>
-                  </tr>
-                );
-              })}
+                          {sensor.id}
+                        </button>
+                      </td>
+                      <td><div className="anomaly-type">{anomaly.type}</div></td>
+                      <td><div className="anomaly-description">{anomaly.description}</div></td>
+                      <td>
+                        {canOperate ? (
+                          <select
+                            className={`handling-status-select ${anomaly.resolutionStatus === 'resolved' ? 'handling-status-select--handled' : 'handling-status-select--pending'}`}
+                            aria-label={`異常 ${anomaly.id} 的處理情況`}
+                            value={anomaly.resolutionStatus === 'resolved' ? '1' : '0'}
+                            disabled={isBusy}
+                            onChange={(event) => {
+                              const resolutionStatus: AnomalyResolutionStatus = event.target.value === '1' ? 'resolved' : 'unresolved';
+                              setActionError(null);
+                              setPendingStatus({ row, status: resolutionStatus });
+                            }}
+                          >
+                            <option value="0">未處理</option>
+                            <option value="1">已處理</option>
+                          </select>
+                        ) : (
+                          <span className={`status-badge status-anomaly-${anomaly.resolutionStatus}`}>
+                            {anomaly.resolutionStatus === 'resolved' ? '1｜已處理' : '0｜未處理'}
+                          </span>
+                        )}
+                      </td>
+                      <td>{anomaly.updatedBy ?? '—'}</td>
+                      <td>
+                        {anomaly.logIds.length > 0 ? (
+                          <div className="anomaly-log-links">
+                            {anomaly.logIds.map((logId) => (
+                              <button
+                                key={logId}
+                                type="button"
+                                className="inline-link-button numeric"
+                                onClick={() => onSelectLog(sensor, logId)}
+                              >
+                                {logId}
+                              </button>
+                            ))}
+                          </div>
+                        ) : <span>—</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
-          <Pagination currentPage={currentPage} pageSize={pageSize} totalItems={rows.length} onPageChange={setPage} />
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
       {pendingStatus ? (
@@ -169,17 +185,19 @@ export function FactoryAnomalyTable({
               <button
                 type="button"
                 className="primary-button"
-                disabled={busyAnomalyId === pendingStatus.row.anomaly.id}
+                disabled={isPendingBusy}
                 onClick={() => void confirmStatusChange()}
               >
-                {busyAnomalyId === pendingStatus.row.anomaly.id ? '更新中…' : '確認'}
+                {isPendingBusy ? '更新中…' : '確認'}
               </button>
               <button
                 type="button"
                 className="secondary-button"
-                disabled={busyAnomalyId === pendingStatus.row.anomaly.id}
+                disabled={isPendingBusy}
                 onClick={() => setPendingStatus(null)}
-              >取消</button>
+              >
+                取消
+              </button>
             </div>
           </section>
         </div>

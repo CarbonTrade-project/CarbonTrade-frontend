@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { SensorDetails, UpdateSensorInput } from '../../model/types';
 import { SensorLogSidePanel } from './SensorLogSidePanel';
 import { SensorSidePanel } from './SensorSidePanel';
@@ -89,7 +90,7 @@ export function SensorDrawer({
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [requestCloseDrawer]);
 
-  return (
+  return createPortal(
     <div
       className={`sensor-drawer-backdrop${isDrawerClosing ? ' is-closing' : ''}`}
       role="presentation"
@@ -101,7 +102,7 @@ export function SensorDrawer({
     >
       <div className={`sensor-drawer-stack${isDrawerClosing ? ' is-closing' : ''}`}>
         {isLogExpanded ? (
-          <div className={`sensor-log-wrapper${isLogClosing || isDrawerClosing ? ' is-closing' : ''}`}>
+          <div className={`sensor-log-wrapper${isLogClosing && !isDrawerClosing ? ' is-closing' : ''}`}>
             <SensorLogSidePanel
               factoryId={factoryId}
               sensor={sensor}
@@ -124,6 +125,7 @@ export function SensorDrawer({
           onClose={requestCloseDrawer}
         />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

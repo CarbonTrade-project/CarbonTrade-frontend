@@ -25,6 +25,7 @@ export const API_ROUTE_TEMPLATES = {
   factoryEmployeeDetail: '/api/v1/factories/:factoryId/employees/:employeeId',
   factoryApiKeys: '/api/v1/factories/:factoryId/api-keys',
   factoryApiKeyDetail: '/api/v1/factories/:factoryId/api-keys/:keyId',
+  factoryAnomalies: '/api/v1/factories/:factoryId/anomalies',
 } as const;
 
 export function buildRoutePath(
@@ -140,11 +141,19 @@ export const API_ROUTES = {
         factoryId,
         keyId: String(keyId),
       }),
+    anomalies: (factoryId: string, query?: string) => {
+      const base = buildRoutePath(API_ROUTE_TEMPLATES.factoryAnomalies, {
+        factoryId,
+      });
+      const trimmed = query?.trim();
+      return trimmed ? `${base}?q=${encodeURIComponent(trimmed)}` : base;
+    },
   },
   exchanges: {
     detail: (exchangeId: string) =>
       buildRoutePath(API_ROUTE_TEMPLATES.exchangeDetail, { exchangeId }),
   },
+
 } as const;
 
 export function getApiBaseUrl(): string {

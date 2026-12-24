@@ -10,7 +10,7 @@ import {
 } from '../../components/QueryStateView';
 import { useApiClient } from '../../api/apiClientContext';
 import {
-  getAnomaliesBySensor,
+  getAnomaliesByFactory,
   updateAnomaly as updateAnomalyApi,
 } from '../../api/endpoints/anomaly.api';
 import { getFactoryById } from '../../api/endpoints/factory.api';
@@ -39,14 +39,10 @@ import {
   type AnomalyTableRow,
 } from './FactoryAnomalyTable';
 
-interface SensorAnomalies {
-  readonly sensor: SensorDetails;
-  readonly anomalies: readonly AnomalyRecord[];
-}
-
 interface FactoryAnomaliesData {
   readonly factory: FactorySummary;
-  readonly sensors: readonly SensorAnomalies[];
+  readonly sensors: readonly SensorDetails[];
+  readonly anomalies: readonly AnomalyRecord[];
 }
 
 export function FactoryAnomaliesPage() {
@@ -67,21 +63,15 @@ export function FactoryAnomaliesPage() {
     client,
     `factory-anomalies:${factoryId}:${debouncedSearch}:${refreshTick}`,
     async () => {
-      const factory = await getFactoryById(client, factoryId);
+      const [factory, sensors, anomalies] = await Promise.all([
+        getFactoryById(client, factoryId),
+        getSensorsByFactory(client, factoryId),
+        getAnomaliesByFactory(client, factoryId, debouncedSearch || undefined),
+      ]);
       if (!factory) {
         return { status: 'not-found', message: `找不到工廠「${factoryId}」。` };
       }
-      const sensors = await getSensorsByFactory(client, factoryId);
-      const sensorAnomalies = await Promise.all(sensors.map(async (sensor) => ({
-        sensor,
-        anomalies: await getAnomaliesBySensor(
-          client,
-          factoryId,
-          sensor.id,
-          debouncedSearch || undefined,
-        ),
-      })));
-      return { status: 'ready', data: { factory, sensors: sensorAnomalies } };
+      return { status: 'ready', data: { factory, sensors, anomalies } };
     },
   );
 
@@ -121,12 +111,14 @@ export function FactoryAnomaliesPage() {
     );
   }
 
-  const { factory, sensors } = queryState.data;
-  const rows: AnomalyTableRow[] = sensors.flatMap(({ sensor, anomalies }) =>
-    anomalies.map((anomaly) => ({ anomaly, sensor })),
-  );
+  const { factory, sensors, anomalies } = queryState.data;
+  const sensorMap = new Map(sensors.map((sensor) => [sensor.id, sensor]));
+  const rows: AnomalyTableRow[] = anomalies.flatMap((anomaly) => {
+    const sensor = sensorMap.get(anomaly.sensorId);
+    return sensor ? [{ anomaly, sensor }] : [];
+  });
   const activeSensor = drawerState
-    ? sensors.find(({ sensor }) => sensor.id === drawerState.sensorId)?.sensor ?? null
+    ? sensorMap.get(drawerState.sensorId) ?? null
     : null;
 
   async function updateSensor(sensorId: string, input: UpdateSensorInput) {

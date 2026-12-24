@@ -1479,6 +1479,8 @@ input:focus-visible {
 }
 
 .sensor-side-panel {
+  position: relative;
+  z-index: 2;
   width: min(420px, 92vw);
   height: 100vh;
   overflow-y: auto;
@@ -1489,7 +1491,8 @@ input:focus-visible {
   background: var(--surface);
   border-left: 1px solid var(--rule);
   box-shadow: -8px 0 28px rgba(15, 23, 42, 0.12);
-  animation: drawer-slide-in-right 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  animation: drawer-slide-in-right 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sensor-log-pane {
@@ -1503,7 +1506,8 @@ input:focus-visible {
   background: var(--surface-subtle);
   border-left: 1px solid var(--rule);
   box-shadow: -6px 0 22px rgba(15, 23, 42, 0.08);
-  animation: drawer-slide-out-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  animation: drawer-slide-out-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .side-panel-header {
@@ -1585,14 +1589,6 @@ input:focus-visible {
 
 .sensor-drawer-backdrop {
   backdrop-filter: blur(2px);
-}
-
-.sensor-side-panel {
-  animation: drawer-slide-in-right 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sensor-log-pane {
-  animation: drawer-slide-out-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .register-new-factory-panel {
@@ -1821,11 +1817,14 @@ input:focus-visible {
   animation: drawer-fade-out 230ms ease-in forwards;
 }
 
-.sensor-drawer-stack.is-closing .sensor-side-panel {
+.sensor-drawer-stack.is-closing {
+  will-change: transform, opacity;
   animation: drawer-slide-out-right 230ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .sensor-log-wrapper {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: stretch;
   height: 100vh;
