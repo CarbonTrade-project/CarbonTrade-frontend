@@ -1926,3 +1926,38 @@ input:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.profile-api-key-card {
+  margin-top: 24px;
+}
+
+.api-key-factory-select {
+  max-width: 280px;
+}
+
+.api-key-create-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.api-key-name-field {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.api-key-readonly-note {
+  margin: 0;
+}
+
+.api-key-value {
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.api-key-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

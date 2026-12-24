@@ -3,6 +3,7 @@ import { LoadingMessage, ReadErrorMessage } from '../../components/QueryStateVie
 import { ROUTES } from '../../controller/navigation';
 import type { AuthUser } from '../../model/authTypes';
 import type { FactorySummary } from '../../model/types';
+import { ApiKeySection } from './ApiKeySection';
 import {
   useFactoryEditController,
   useOwnedFactoryController,
@@ -381,6 +382,8 @@ export function ProfilePage() {
           <OwnedFactoryCard factoryIds={currentUser.ownedFactoryIds} />
         ) : null}
       </div>
+
+      {hasOwnedFactories ? <ApiKeySection user={currentUser} /> : null}
     </section>
   );
 }

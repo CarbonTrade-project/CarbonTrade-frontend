@@ -14,3 +14,9 @@ export {
 } from './sensor.dto';
 export { AnomalyCodec, type AnomalyRecordDto } from './anomaly.dto';
 export { EmployeeCodec, type EmployeeRecordDto } from './employee.dto';
+export {
+  ApiKeyCodec,
+  type ApiKeyDto,
+  type ApiKeyRecord,
+  type CreateApiKeyRequestDto,
+} from './apiKey.dto';

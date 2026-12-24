@@ -23,6 +23,8 @@ export const API_ROUTE_TEMPLATES = {
     '/api/v1/factories/:factoryId/sensors/:sensorId/anomalies/:anomalyId',
   factoryEmployees: '/api/v1/factories/:factoryId/employees',
   factoryEmployeeDetail: '/api/v1/factories/:factoryId/employees/:employeeId',
+  factoryApiKeys: '/api/v1/factories/:factoryId/api-keys',
+  factoryApiKeyDetail: '/api/v1/factories/:factoryId/api-keys/:keyId',
 } as const;
 
 export function buildRoutePath(
@@ -130,6 +132,13 @@ export const API_ROUTES = {
       buildRoutePath(API_ROUTE_TEMPLATES.factoryEmployeeDetail, {
         factoryId,
         employeeId,
+      }),
+    apiKeys: (factoryId: string) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factoryApiKeys, { factoryId }),
+    apiKeyDetail: (factoryId: string, keyId: number | string) =>
+      buildRoutePath(API_ROUTE_TEMPLATES.factoryApiKeyDetail, {
+        factoryId,
+        keyId: String(keyId),
       }),
   },
   exchanges: {
